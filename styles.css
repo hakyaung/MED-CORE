@@ -235,6 +235,13 @@ tr:last-child td { border-bottom: 0; }
 .evidence-note-card h3 { margin: 10px 0 8px; font-size: 17px; }
 .evidence-note-card p { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .evidence-note-card .equation { padding: 10px 12px; border-radius: 10px; background: var(--alt); color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.evidence-note-card .pandolf-equation { display: grid; gap: 3px; font-family: "Cambria Math", "Times New Roman", serif; font-size: 17px; line-height: 1.55; }
+.pandolf-equation > div { overflow-wrap: anywhere; }
+.pandolf-vars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 12px 0 0; }
+.pandolf-vars > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.pandolf-vars dt { color: var(--ink); font-weight: 700; }
+.pandolf-vars dd { margin: 0; }
+.pandolf-note { margin-top: 12px !important; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px !important; }
 .evidence-image-frame { margin: 12px 0 8px; }
 .evidence-figure { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
 .evidence-image-frame .chart-caption { margin: 8px 0 0; }

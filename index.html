@@ -389,8 +389,20 @@
             <article class="card evidence-note-card">
               <span class="evidence-tag study">공학 모델</span>
               <h3>Pandolf 군장 보행 대사량 방정식</h3>
-              <p class="equation">M = 1.5W + 2.0(W+L)(L/W)² + η(W+L)(1.5V² + 0.35VG)</p>
-              <p>체중(W), 외부 군장(L), 속도(V), 경사(G), 지형 계수(η)가 실제 훈련자료로 있어야 계산 가능함. 첨부 문서에는 경로별 입력 원자료가 없어 예시 결과 그래프를 만들지 않음.</p>
+              <div class="equation pandolf-equation" role="math" aria-label="Pandolf 식: M 아래첨자 w는 1.5 W 더하기 2.0 곱하기 (W 더하기 L) 곱하기 (L 나누기 W)의 제곱, 더하기 에타 곱하기 (W 더하기 L) 곱하기 (1.5 V 제곱 더하기 0.35 V G)입니다.">
+                <div>M<sub>w</sub> = 1.5W</div>
+                <div>+ 2.0(W + L) × (L/W)<sup>2</sup></div>
+                <div>+ η(W + L) × (1.5V<sup>2</sup> + 0.35VG)</div>
+              </div>
+              <dl class="pandolf-vars">
+                <div><dt>M<sub>w</sub></dt><dd>걷기 대사율 (W)</dd></div>
+                <div><dt>W</dt><dd>체중 (kg)</dd></div>
+                <div><dt>L</dt><dd>외부 군장 무게 (kg)</dd></div>
+                <div><dt>V</dt><dd>보행 속도 (m/s)</dd></div>
+                <div><dt>G</dt><dd>경사율 (%) · 5% 경사는 5 입력</dd></div>
+                <div><dt>η</dt><dd>지형 계수 · 트레드밀은 1.0</dd></div>
+              </dl>
+              <p class="pandolf-note">경사율은 소수 비율(0.05)이 아니라 퍼센트 값(5)으로 넣습니다. 훈련 경로·군장·속도·지형 입력 원자료가 아직 없어 예시 계산은 싣지 않았습니다. 이 식은 대사 부담 추정식이며 심부체온이나 온열질환 위험을 직접 예측하지 않습니다.</p>
               <a class="evidence-source" href="https://pubmed.ncbi.nlm.nih.gov/908672/" target="_blank" rel="noopener noreferrer">Pandolf, Givoni &amp; Goldman · Journal of Applied Physiology · 1977 ↗</a>
             </article>
             <article class="card evidence-note-card">
