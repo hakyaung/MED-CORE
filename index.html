@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf5ee" />
+  <meta name="description" content="훈련 전 위험 예측, 훈련 중 실시간 경고·응급처치 안내, 지통실·의무대 SBAR 보고와 위험 지도 환류를 폐쇄망에서 잇는 국방 예방의료 AI 파이프라인 시연" />
+  <title>MED-CORE 예방의료 파이프라인</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#flow"><span class="mark" aria-hidden="true">M</span>MED-CORE <span class="sub">9조</span></a>
+    <nav aria-label="주요 메뉴">
+      <a href="#stage1">훈련 전</a><a href="#stage2">훈련 중</a><a href="#stage3">보고·환류</a><a href="#market">확장</a>
+    </nav>
+    <span class="flag">시연용 가상 데이터</span>
+  </header>
+
+  <main>
+    <section class="band hero" id="flow">
+      <div class="wrap">
+        <h1>국방 예방의료·현장 대응 통합 AI</h1>
+        <p class="lead">장병마다 맞춤형 AI 에이전트를 붙여 훈련 전 위험 예측, 훈련 중 경고와 응급처치 안내, 지통실·의무대 정형 보고까지 부대 폐쇄망 안에서 한 흐름으로 잇습니다.</p>
+
+        <figure class="flow">
+          <figcaption class="fence">부대 폐쇄망 · 온프레미스 서버와 엣지 단말</figcaption>
+          <ol class="stages">
+            <li class="stage s1">
+              <a href="#stage1">
+                <span class="when">1단계 · 훈련·근무 전</span>
+                <b>사전 예방·기준선</b>
+                <dl>
+                  <dt>입력</dt><dd>입대 초기 생체 기준선, 과거 위험 이력, 3주 전 확정 훈련계획, 기상 예보, 야간·새벽 근무표</dd>
+                  <dt>AI</dt><dd>개인 정상 범위 설정, 누적 피로자 경고 기준 하향</dd>
+                  <dt>출력</dt><dd>훈련 전 고위험 인원·시간대</dd>
+                </dl>
+              </a>
+            </li>
+            <li class="stage s2">
+              <a href="#stage2">
+                <span class="when">2단계 · 훈련·작전 중</span>
+                <b>실시간 예측·현장 대응</b>
+                <dl>
+                  <dt>입력</dt><dd>전술 생체 패치(심부체온·심박), 소대장·분대장 단말 집계</dd>
+                  <dt>AI</dt><dd>엣지에서 추세로 기준 도달 시점 예측("약 20분 뒤")</dd>
+                  <dt>출력</dt><dd>간부 단말 경고와 응급처치 안내</dd>
+                </dl>
+              </a>
+            </li>
+            <li class="stage s3">
+              <a href="#stage3">
+                <span class="when">3단계 · 위기·종료 후</span>
+                <b>논스톱 보고·환류</b>
+                <dl>
+                  <dt>입력</dt><dd>생체 그래프, 현장 처치 내역, 위치·시각·훈련 종류</dd>
+                  <dt>AI</dt><dd>SBAR 자동 정형화, 위험 지도 집계</dd>
+                  <dt>출력</dt><dd>지통실·의무대 동시 전송, 차기 훈련 지침</dd>
+                </dl>
+              </a>
+            </li>
+          </ol>
+          <p class="loop"><span aria-hidden="true">↺</span> 3단계의 위험 지도가 다음 훈련의 1단계 기준을 다시 맞춥니다</p>
+        </figure>
+        <p class="scope">근무표와 훈련일정은 피로도 가중치와 경고 기준을 보정하는 입력으로만 씁니다. 근무를 편성하는 기능은 넣지 않습니다.</p>
+      </div>
+    </section>
+
+    <section class="band" id="stage1">
+      <div class="wrap">
+        <div class="head">
+          <p class="kick">1단계 · 훈련·근무 전</p>
+          <h2>훈련 전에 누가, 언제 위험한지 먼저 계산합니다</h2>
+          <p>3주 전 확정된 훈련계획과 기상 예보, 근무표의 피로도를 함께 보고 개인별 경고 기준을 맞춥니다. 지난 위험 지도에 경고가 쌓인 구간은 가중치를 더 줍니다.</p>
+        </div>
+        <div class="cols">
+          <article class="card">
+            <h3 id="planTitle">훈련 계획</h3>
+            <p class="meta" id="planMeta"></p>
+            <ol class="timeline" id="timeline"></ol>
+          </article>
+          <article class="card">
+            <h3>개인별 경고 기준</h3>
+            <p class="meta">위험도 높은 순 · 기준 하향은 누적 피로 반영</p>
+            <div class="scroll">
+              <table class="stack" id="limits">
+                <thead><tr><th>인원</th><th>피로도</th><th>심부체온 기준</th><th>심박 기준</th><th>훈련 전 위험도</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="note">기준값은 시연용 예시입니다. 실제 기준은 의무 인력이 정합니다.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band alt" id="stage2">
+      <div class="wrap">
+        <div class="head">
+          <p class="kick">2단계 · 훈련·작전 중</p>
+          <h2>기준에 닿기 전에 분대장 단말이 먼저 알립니다</h2>
+          <p>엣지 단말이 패치 값의 최근 30분 추세로 개인 기준 도달 시점을 계산합니다. 한 가지 온도 기준이 아니라 1단계에서 맞춘 개인 기준을 씁니다.</p>
+        </div>
+
+        <div class="player card">
+          <button class="btn dark" id="playBtn" type="button">재생</button>
+          <label class="sr-only" for="timeRange">훈련 시각</label>
+          <input id="timeRange" type="range" min="0" max="360" step="5" value="255" />
+          <output id="timeOut" for="timeRange">13:15</output>
+          <span class="meta" id="segOut"></span>
+        </div>
+
+        <div class="cols live">
+          <article class="card">
+            <h3 id="chartTitle">심부체온 추세</h3>
+            <p class="meta" id="chartMeta"></p>
+            <svg id="chart" role="img" aria-labelledby="chartTitle chartMeta"></svg>
+          </article>
+          <article class="card">
+            <h3>분대장 단말 · 1소대 8명</h3>
+            <p class="meta">인원을 누르면 그래프가 그 인원으로 바뀝니다</p>
+            <ul class="roster" id="roster"></ul>
+          </article>
+        </div>
+
+        <article class="card alert" id="alert" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <section class="band" id="stage3">
+      <div class="wrap">
+        <div class="head">
+          <p class="kick">3단계 · 위기·종료 후</p>
+          <h2>다시 받아 적지 않고 지통실과 의무대에 같은 보고를 보냅니다</h2>
+          <p>경고가 뜨면 생체 추세, 체크한 처치 내역, 위치·시각·훈련 종류로 SBAR 초안이 채워집니다. 끝난 뒤에는 훈련장·시각별 위험 지도에 쌓여 다음 훈련 지침이 됩니다.</p>
+        </div>
+        <div class="cols">
+          <article class="card">
+            <h3>SBAR 보고 초안</h3>
+            <p class="meta" id="sbarMeta"></p>
+            <dl class="sbar" id="sbar"></dl>
+            <button class="btn dark" id="sendBtn" type="button">지통실·의무대 동시 전송 (모의)</button>
+            <ul class="sent" id="sent" aria-live="polite"></ul>
+          </article>
+          <article class="card">
+            <h3>위험 지도 · 훈련장 × 시각</h3>
+            <p class="meta">숫자는 누적 경고 건수 · <span class="added-key">+1</span> 이번 훈련에서 추가</p>
+            <div class="scroll"><table class="heat" id="heat"></table></div>
+            <h4>차기 훈련 지침</h4>
+            <ul class="guide" id="guide"></ul>
+            <p class="note" id="feedback"></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band alt" id="value">
+      <div class="wrap">
+        <div class="head">
+          <h2>기존 체온 경고 패치와 다른 네 가지</h2>
+        </div>
+        <ul class="points">
+          <li><b>사후 경보가 아닌 사전 예측</b><span>훈련일정·근무표 피로도·날씨를 묶어 훈련 시작 전에 고위험 인원과 구간을 뽑고 경고 기준을 개인화합니다.</span></li>
+          <li><b>개인 기준선 대비 추세 예측</b><span>획일적인 온도 기준 대신 입대 초기 기준선과 변화 추세로 위험 도달 약 20분 전에 알립니다.</span></li>
+          <li><b>폐쇄망 안의 논스톱 의료 흐름</b><span>패치 계측 → 현장 처치 안내 → SBAR 정형화 → 지통실·의무대 동시 전송을 수기 없이 잇습니다.</span></li>
+          <li><b>데이터 기반 안전 환류</b><span>쌓인 경고를 훈련장별 위험 지도로 보여 주고, 일회성 대처가 아니라 훈련 지침 개선으로 연결합니다.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band" id="market">
+      <div class="wrap">
+        <div class="head">
+          <h2>국방에서 검증하고 극한 환경 작업자로 넓힙니다</h2>
+          <p>폐쇄망·엣지 구조를 그대로 가져가 대상만 넓히는 순서입니다.</p>
+        </div>
+        <ol class="tiers">
+          <li><span class="kick">1차 · 국방·공공</span><b>군 내부 적용</b><p>신병훈련소, 혹서기 행군, 동절기 GP·GOP 경계근무</p></li>
+          <li><span class="kick">2차 · 특수직·산업안전</span><b>폭염·혹한 야외 작업</b><p>소방관, 경찰, 재난 구조대, 건설·조선·물류 현장 근로자, 극지 연구원</p></li>
+          <li><span class="kick">3차 · 민간 헬스케어·스포츠</span><b>대규모 야외 행사·취약계층</b><p>마라톤·야외 스포츠 대회 의료 지원, 폭염에 취약한 고령 농업인</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="band alt" id="rules">
+      <div class="wrap">
+        <div class="head"><h2>운영 원칙</h2></div>
+        <ul class="rules">
+          <li>모든 처리는 부대 폐쇄망의 온프레미스 서버와 엣지 단말 안에서 끝나는 구조로 설계합니다.</li>
+          <li>AI는 추세 추정과 문서 정리를 돕고, 진단과 처치·후송 결정은 권한 있는 의무 인력과 지휘관이 합니다.</li>
+          <li>근무표·훈련일정은 피로도와 경고 기준 보정용 입력입니다. 인사·행정 자동화는 범위에 넣지 않습니다.</li>
+          <li>이 화면의 인원·생체값·보고는 모두 가상 예시이며, 실제 측정·송신·진단을 하지 않습니다.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>MED-CORE · 9조 국방 보건의료 AI 기획</span>
+    <span>개념 시연 · 시제품·임상·보안 검증 전</span>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
