@@ -81,7 +81,7 @@
               <span class="model-chip">MED-CORE · 3D MVP</span>
               <span class="model-state" id="modelState" role="status" aria-live="polite">3D 모델 불러오는 중</span>
             </div>
-            <model-viewer id="medcoreModel" src="/model-assets/med-core-system.glb" poster="/model-assets/med-core-overview.png" alt="위팔 생체 패치, 센서 분해 스택, 분대장 엣지 단말을 포함한 MED-CORE 시연 모델" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0.7" exposure="1.05" camera-orbit="25deg 75deg 7.5m" camera-target="0.15m 0.95m 0m" field-of-view="30deg">
+            <model-viewer id="medcoreModel" src="/model-assets/med-core-system.glb" poster="/model-assets/med-core-overview.png" alt="위팔 생체 패치, 센서 분해 스택, 분대장 엣지 단말을 포함한 MED-CORE 시연 모델" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0.7" exposure="1.05" camera-orbit="25deg 75deg 7.5m" min-camera-orbit="auto auto 0.4m" camera-target="0.15m 0.95m 0m" field-of-view="30deg">
               <div class="model-progress" slot="progress-bar"></div>
             </model-viewer>
             <div class="model-controls-block">
@@ -116,18 +116,18 @@
               <div><dt>데이터 흐름</dt><dd>패치 → BLE → 로컬 엣지</dd></div>
               <div><dt>상태</dt><dd>렌더 기반 시각 목업</dd></div>
             </dl>
-            <p class="model-disclaimer">모델의 수치·알림은 시연값입니다. 실제 센서 측정, 통신, AI 판단 또는 KCMVP 인증을 구현한 장비가 아닙니다. 패치 위치 표시는 보기 쉽게 의복 바깥에 둔 개념 표현이며, 실제 접촉면은 피부측을 전제로 합니다.</p>
+            <p class="model-disclaimer">모델의 수치·알림은 시연값입니다. 실제 센서 측정, 통신, AI 판단 또는 KCMVP 인증을 구현한 장비가 아닙니다. 패치는 군복 소매 안에서 피부에 직접 닿게 스트랩으로 감아 착용하는 것을 전제로 하며, 모델은 보이도록 소매 일부를 잘라 표현했습니다.</p>
             <a class="btn model-download" href="/model-assets/med-core-system.glb" download>3D 모델(GLB) 저장</a>
           </aside>
         </div>
 
         <div class="model-gallery" aria-label="3D 모델 참고 렌더">
           <article class="card model-gallery-card">
-            <img src="/model-assets/med-core-patch-closeup.png" alt="병사 위팔 안쪽에 신축성 밴드로 고정한 패치 착용 위치 확대 렌더" loading="lazy" />
+            <img src="/model-assets/med-core-patch-closeup.png" alt="군복 소매를 일부 잘라 보여 준 위팔 안쪽 패치와 양쪽 슬롯에 끼운 스트랩 착용 모습" loading="lazy" />
             <div><h3>위팔 패치 위치</h3><p>전신 모델에서 부착 위치를 확대한 렌더</p><button class="text-button" type="button" data-focus="patch">3D에서 보기 ↗</button></div>
           </article>
           <article class="card model-gallery-card">
-            <img src="/model-assets/med-core-patch-stack.png" alt="온도 센서, PPG, IMU, MCU/BLE, 배터리, 점착층으로 나눈 패치 분해도" loading="lazy" />
+            <img src="/model-assets/med-core-patch-stack.png" alt="온도 센서, PPG, IMU, MCU/BLE, 배터리, 피부 접촉면과 양쪽 스트랩 슬롯으로 나눈 패치 분해도" loading="lazy" />
             <div><h3>패치 센서 스택</h3><p>센서와 전자부, 피부 접촉층의 분해 개념</p><button class="text-button" type="button" data-focus="stack">3D에서 보기 ↗</button></div>
           </article>
           <article class="card model-gallery-card">

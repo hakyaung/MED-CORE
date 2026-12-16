@@ -10,6 +10,7 @@ illustrative prototype concept, not a medical device or validated product.
 import math
 import os
 import shutil
+import sys
 import bpy
 from mathutils import Matrix, Vector
 
@@ -21,6 +22,14 @@ OUT_DETAIL = os.path.join(ROOT, "med-core-patch-exploded-detail.png")
 OUT_WEARER = os.path.join(ROOT, "med-core-wearer-patch-closeup.png")
 SOLDIER_GLB = os.path.join(ROOT, "assets", "army-soldier-desert-camouflage.glb")
 WEB_ASSET_DIR = os.path.abspath(os.path.join(ROOT, "..", "..", "model-assets"))
+# `-- --preview DIR`: quick low-sample renders into DIR; nothing in the repo is written.
+PREVIEW_DIR = sys.argv[sys.argv.index("--preview") + 1] if "--preview" in sys.argv else None
+if PREVIEW_DIR:
+    OUT_HERO, OUT_DETAIL, OUT_WEARER = (os.path.join(PREVIEW_DIR, os.path.basename(p)) for p in (OUT_HERO, OUT_DETAIL, OUT_WEARER))
+
+
+def spp(n):
+    return 6 if PREVIEW_DIR else n
 
 
 def mat(name, color, rough=0.62, metal=0.0, emission=0.0):
@@ -572,16 +581,150 @@ def surface_basis(normal):
     return Matrix((x, y, z)).transposed().to_quaternion()
 
 
-def add_wearable_patch(mats, soldier, finger_drop=0.065):
-    """Inner upper arm patch on the soldier's left arm, held by an elastic band.
+class ArmProfile:
+    """Sleeve radius around the upper-arm axis, sampled by angle at a few heights."""
 
-    Follows docs/패치부착예시_1.png: below the armpit by three to four finger
-    widths, on the torso-facing (medial) side of the upper arm. In reality it is
-    worn under the sleeve against the skin; here it is shown on the garment so
-    the position reads in renders.
+    def __init__(self, soldier, ax, ay, zs, steps=96):
+        self.ax, self.ay, self.steps = ax, ay, steps
+        self.zs = sorted(zs)
+        self.rows = []
+        for zz in self.zs:
+            row = []
+            for i in range(steps):
+                t = 2 * math.pi * i / steps
+                hit = soldier_ray(soldier, (ax, ay, zz), (math.cos(t), math.sin(t), 0), .2)
+                row.append((Vector((hit[0].x - ax, hit[0].y - ay, 0))).length if hit else None)
+            good = [r for r in row if r]
+            for i, r in enumerate(row):            # fill rare misses from neighbours
+                if r is None:
+                    k = 1
+                    while row[(i - k) % steps] is None and row[(i + k) % steps] is None:
+                        k += 1
+                    row[i] = row[(i - k) % steps] or row[(i + k) % steps] or (sum(good) / len(good))
+            self.rows.append(row)
+
+    def r(self, theta, zz):
+        f = (theta % (2 * math.pi)) / (2 * math.pi) * self.steps
+        i0 = int(f) % self.steps
+        i1 = (i0 + 1) % self.steps
+        w = f - int(f)
+
+        def at(row):
+            return row[i0] * (1 - w) + row[i1] * w
+        zs = self.zs
+        if zz <= zs[0]:
+            return at(self.rows[0])
+        if zz >= zs[-1]:
+            return at(self.rows[-1])
+        for k in range(len(zs) - 1):
+            if zs[k] <= zz <= zs[k + 1]:
+                t = (zz - zs[k]) / (zs[k + 1] - zs[k])
+                return at(self.rows[k]) * (1 - t) + at(self.rows[k + 1]) * t
+
+    def point(self, theta, zz, offset):
+        rr = self.r(theta, zz) + offset
+        return Vector((self.ax + rr * math.cos(theta), self.ay + rr * math.sin(theta), zz))
+
+    def theta_of(self, p):
+        return math.atan2(p.y - self.ay, p.x - self.ax)
+
+
+def mesh_object(name, verts, faces, m, smooth_shade=True):
+    import bmesh
+    me = bpy.data.meshes.new(name + " mesh")
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    if smooth_shade:
+        smooth(o)
+        me.set_sharp_from_angle(angle=math.radians(35))
+    use_mat(o, m)
+    return o
+
+
+def arc_block(name, prof, th0, th1, z_b, z_t, off_in, off_out, m, n=None, closed=False, bevel=0.0):
+    """Solid block that follows the arm surface between two angles (or all the way round)."""
+    if closed:
+        n = n or prof.steps
+        ths = [th0 + 2 * math.pi * i / n for i in range(n)]
+    else:
+        n = n or max(2, int(abs(th1 - th0) / (2 * math.pi) * prof.steps * 2) + 2)
+        ths = [th0 + (th1 - th0) * i / n for i in range(n + 1)]
+    verts, faces = [], []
+    for th in ths:
+        verts += [prof.point(th, z_b, off_in), prof.point(th, z_t, off_in),
+                  prof.point(th, z_t, off_out), prof.point(th, z_b, off_out)]
+    count = len(ths)
+    seg = count if closed else count - 1
+    for i in range(seg):
+        a, b = 4 * i, 4 * ((i + 1) % count)
+        for k in range(4):
+            k2 = (k + 1) % 4
+            faces.append((a + k, a + k2, b + k2, b + k))
+    if not closed:
+        last = 4 * (count - 1)
+        faces.append((3, 2, 1, 0))
+        faces.append((last, last + 1, last + 2, last + 3))
+    o = mesh_object(name, verts, faces, m)
+    if bevel:
+        bv = o.modifiers.new("Soft edges", "BEVEL")
+        bv.width = bevel
+        bv.segments = 3
+        bv.limit_method = "ANGLE"
+    return o
+
+
+def cut_sleeve_window(soldier, prof, z_lo, z_hi, margin=.012):
+    """Open the sleeve between two heights on the upper arm (clean horizontal cuts)."""
+    import bmesh
+    removed = 0
+    for o in soldier["objects"]:
+        if o.type != "MESH":
+            continue
+        mw = o.matrix_world
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.transform(mw)
+
+        def on_arm(c, pad):
+            if c.z < z_lo - pad or c.z > z_hi + pad:
+                return False
+            th = math.atan2(c.y - prof.ay, c.x - prof.ax)
+            rr = math.hypot(c.x - prof.ax, c.y - prof.ay)
+            return rr <= prof.r(th, min(max(c.z, z_lo), z_hi)) + margin
+        for zc in (z_lo, z_hi):
+            faces = [f for f in bm.faces if on_arm(f.calc_center_median(), .05)]
+            edges = {e for f in faces for e in f.edges}
+            verts = {v for f in faces for v in f.verts}
+            bmesh.ops.bisect_plane(bm, geom=list(verts) + list(edges) + faces,
+                                   plane_co=(0, 0, zc), plane_no=(0, 0, 1))
+        doomed = [f for f in bm.faces if z_lo < f.calc_center_median().z < z_hi
+                  and on_arm(f.calc_center_median(), 0)]
+        removed += len(doomed)
+        bmesh.ops.delete(bm, geom=doomed, context="FACES")
+        bm.transform(mw.inverted())
+        bm.to_mesh(o.data)
+        bm.free()
+        o.data.update()
+    return removed
+
+
+def add_wearable_patch(mats, soldier, finger_drop=0.065):
+    """Strap-mounted patch on the inner upper arm, worn under the sleeve.
+
+    Follows docs/패치부착예시_1.png: three to four finger widths below the armpit,
+    on the torso-facing side of the upper arm. The patch body has a strap slot on
+    each end; an elastic strap threads through both slots, wraps the arm and
+    closes with velcro. There is no adhesive. It sits on the skin under the
+    uniform sleeve, so the sleeve is cut open around it to show it.
     """
     cx, cy = soldier["center"]
-    # Armpit: the top of the gap between torso and arm, found by casting upward.
     armpit = None
     for xr in (.24, .245, .25):
         hit = soldier_ray(soldier, (cx + xr, cy + .04, .90), (0, 0, 1), 1.0)
@@ -589,94 +732,96 @@ def add_wearable_patch(mats, soldier, finger_drop=0.065):
             armpit = hit[0].z if armpit is None else max(armpit, hit[0].z)
     if armpit is None:
         raise RuntimeError("Could not find the armpit on the soldier mesh")
-    z = armpit - finger_drop
+    z0 = armpit - finger_drop
 
-    # Medial surface of the upper arm, cast from inside the torso-arm gap.
     point = normal = None
     for gx in (.23, .225, .235, .22, .24):
-        hit = soldier_ray(soldier, (cx + gx, cy + .015, z), (1, 0, 0), .2)
-        torso = soldier_ray(soldier, (cx + gx, cy + .015, z), (-1, 0, 0), .2)
+        hit = soldier_ray(soldier, (cx + gx, cy + .015, z0), (1, 0, 0), .2)
+        torso = soldier_ray(soldier, (cx + gx, cy + .015, z0), (-1, 0, 0), .2)
         if hit and torso and hit[1].x < -.3:
             point, normal = hit
             break
     if point is None:
         raise RuntimeError("Could not place the patch on the inner upper arm")
 
-    # Arm cross-section centre at the patch height, for the conforming band.
-    medial = soldier_ray(soldier, (cx + .23, cy + .06, z), (1, 0, 0), .3)
-    lateral = soldier_ray(soldier, (cx + 1.2, cy + .06, z), (-1, 0, 0), 1.2)
+    medial = soldier_ray(soldier, (cx + .23, cy + .06, z0), (1, 0, 0), .3)
+    lateral = soldier_ray(soldier, (cx + 1.2, cy + .06, z0), (-1, 0, 0), 1.2)
     if not (medial and lateral):
         raise RuntimeError("Could not measure the upper arm")
     ax = (medial[0].x + lateral[0].x) / 2
-    front = soldier_ray(soldier, (ax, cy - 1.0, z), (0, 1, 0), 1.2)
-    back = soldier_ray(soldier, (ax, cy + 1.0, z), (0, -1, 0), 1.2)
+    front = soldier_ray(soldier, (ax, cy - 1.0, z0), (0, 1, 0), 1.2)
+    back = soldier_ray(soldier, (ax, cy + 1.0, z0), (0, -1, 0), 1.2)
     ay = (front[0].y + back[0].y) / 2 if front and back else cy + .06
-    arm_center = Vector((ax, ay, z))
 
-    def ring(zz, offset, steps=72):
-        pts = []
-        last = None
-        for i in range(steps):
-            t = 2 * math.pi * i / steps
-            d = Vector((math.cos(t), math.sin(t), 0))
-            hit = soldier_ray(soldier, (ax, ay, zz), d, .2)
-            if hit:
-                r = (hit[0] - Vector((ax, ay, zz))).length
-                last = r
-            else:
-                r = last or .06
-            pts.append(Vector((ax, ay, zz)) + d * (r + offset))
-        return pts
+    h = .034                      # half height of the sleeve cut-away window
+    z_lo, z_hi = z0 - h, z0 + h
+    prof = ArmProfile(soldier, ax, ay, [z_lo - .014, z_lo, z0, z_hi, z_hi + .014])
+    removed = cut_sleeve_window(soldier, prof, z_lo, z_hi)
 
-    band_h = .022
-    top, bot = ring(z + band_h / 2, .003), ring(z - band_h / 2, .003)
-    n = len(top)
-    verts = [tuple(v) for v in top + bot]
-    faces = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-    mesh = bpy.data.meshes.new("Elastic arm band mesh")
-    mesh.from_pydata(verts, [], faces)
-    mesh.update()
-    band = bpy.data.objects.new("Elastic arm band · velcro closure", mesh)
-    bpy.context.collection.objects.link(band)
-    smooth(band)
-    sol = band.modifiers.new("Band thickness", "SOLIDIFY")
-    sol.thickness = .0025
-    sol.offset = 0
-    use_mat(band, mats["slate"])
+    SKIN = -.0045                 # skin sits a few mm inside the sleeve surface
+    # Upper arm skin visible through the cut-away.
+    arc_block("Upper arm skin · under the sleeve", prof, 0, 0, z_lo - .014, z_hi + .014,
+              SKIN - .008, SKIN, mats["skin"], closed=True)
+    # Cut edges of the sleeve, so the opening reads as fabric with thickness.
+    for tag, zz in (("upper", z_hi), ("lower", z_lo)):
+        arc_block(f"Sleeve cut edge · {tag}", prof, 0, 0, zz - .0028, zz + .0028,
+                  SKIN - .0005, .0016, mats["sleeve_edge"], closed=True)
 
-    # Velcro closure tab on the outer (lateral) side, visible from the front-right.
-    tab_dir = Vector((.75, -.66, 0)).normalized()
-    tab_hit = soldier_ray(soldier, (ax, ay, z), tab_dir, .2)
-    tab_point, tab_normal = tab_hit if tab_hit else (arm_center + tab_dir * .07, tab_dir)
-    tab = box("Elastic band · velcro tab", tab_point + tab_normal * .0055,
-              (.030, .004, .026), mats["velcro"], .004)
-    tab.rotation_mode = "QUATERNION"
-    tab.rotation_quaternion = surface_basis(tab_normal)
+    th_p = prof.theta_of(point)
+    Rp = prof.r(th_p, z0) + SKIN
+    ang = lambda s: th_p + s / Rp            # arc length (m) along the skin -> angle
+    L, PH, PT = .025, .0175, .0075           # patch half length, half height, thickness
+    BH = .011                                # strap half height (22 mm strap)
+    slot_in, slot_out = L + .0008, L + .0048  # bar position beyond each end of the body
 
-    rotation = surface_basis(normal)
-    center = point + normal * .0085
-    housing = box("Wearable MVP patch · 50 × 35 mm concept", center,
-                  (.050, .008, .035), mats["blue"], .008)
-    housing.rotation_mode = "QUATERNION"
-    housing.rotation_quaternion = rotation
-    housing["concept_dimensions_mm"] = "50 x 35 x 8; visual concept only"
-    housing["placement_note"] = ("Inner upper arm, 3-4 finger widths below the armpit, "
-                                 "torso-facing; worn under the sleeve against the skin")
-    mark = box("Wearable patch · cover mark", point + normal * .013,
-               (.024, .0015, .006), mats["ivory"], .0007)
-    mark.rotation_mode = "QUATERNION"
-    mark.rotation_quaternion = rotation
-    adhesive = box("Patch · replaceable skin-contact adhesive concept",
-                   point + normal * .004, (.048, .002, .033), mats["ivory"], .006)
-    adhesive.rotation_mode = "QUATERNION"
-    adhesive.rotation_quaternion = rotation
-    for part in (housing, mark, adhesive, band, tab):
+    body = arc_block("Wearable MVP patch · 50 × 35 mm concept", prof, ang(-L), ang(L),
+                     z0 - PH, z0 + PH, SKIN, SKIN + PT, mats["blue"], n=24, bevel=.0024)
+    body["concept_dimensions_mm"] = "50 x 35 x 7.5; visual concept only"
+    body["placement_note"] = ("Inner upper arm, 3-4 finger widths below the armpit, torso-facing; "
+                              "strap through slots on both ends; worn under the sleeve on the skin")
+    mark = arc_block("Wearable patch · cover mark", prof, ang(-.011), ang(.011), z0 - .003, z0 + .003,
+                     SKIN + PT - .0004, SKIN + PT + .0008, mats["ivory"], n=8)
+    parts = [body, mark]
+    for side, sgn in (("left", -1), ("right", 1)):
+        a, b = sorted((ang(sgn * slot_in), ang(sgn * slot_out)))
+        # Slot frame: a bar the strap passes under, joined to the body above and below.
+        parts.append(arc_block(f"Strap slot bar · {side}", prof, a, b, z0 - BH - .0035, z0 + BH + .0035,
+                               SKIN + .0038, SKIN + .0072, mats["blue"], n=3, bevel=.0012))
+        for zb, zt in ((z0 + BH + .0005, z0 + BH + .0035), (z0 - BH - .0035, z0 - BH - .0005)):
+            a2, b2 = sorted((ang(sgn * (L - .002)), ang(sgn * slot_out)))
+            parts.append(arc_block(f"Strap slot frame · {side}", prof, a2, b2, zb, zt,
+                                   SKIN, SKIN + .0072, mats["blue"], n=3))
+        # Strap end folded back over the bar after passing through the slot.
+        a3, b3 = sorted((ang(sgn * (slot_in - .0004)), ang(sgn * (slot_out + .014))))
+        parts.append(arc_block(f"Strap fold-back · {side}", prof, a3, b3, z0 - BH, z0 + BH,
+                               SKIN + .0074, SKIN + .0098, mats["slate"], n=6))
+        a4, b4 = sorted((ang(sgn * (slot_in - .0006)), ang(sgn * (slot_in + .0012))))
+        parts.append(arc_block(f"Strap loop edge · {side}", prof, a4, b4, z0 - BH, z0 + BH,
+                               SKIN + .0010, SKIN + .0096, mats["slate"], n=2))
+    # Strap on the skin: from one slot around the back of the arm to the other.
+    band = arc_block("Elastic strap · threaded through both slots", prof,
+                     ang(slot_in - .0004), ang(-(slot_in - .0004)) + 2 * math.pi,
+                     z0 - BH, z0 + BH, SKIN, SKIN + .0024, mats["slate"])
+    # Velcro overlap on the outer, front-facing side of the arm (seen in the overview).
+    th_tab = math.atan2(-.66, .75)
+    tab = arc_block("Elastic strap · velcro closure", prof, th_tab - .016 / Rp, th_tab + .016 / Rp,
+                    z0 - BH + .0012, z0 + BH - .0012, SKIN + .0024, SKIN + .0046, mats["velcro"], n=6)
+    tab_point = prof.point(th_tab, z0, SKIN + .0046)
+    tab_normal = Vector((math.cos(th_tab), math.sin(th_tab), 0))
+    for part in parts + [band, tab]:
         part["visualization_only"] = True
-    print("Patch: armpit z=%.3f, patch z=%.3f, point=%s normal=%s" % (
-        armpit, z, tuple(round(v, 3) for v in point), tuple(round(v, 2) for v in normal)))
-    return {"point": point, "normal": normal, "center": center, "armpit": armpit,
-            "housing": housing, "adhesive": adhesive, "band": band, "band_ring": top,
-            "tab": tab, "tab_point": tab_point, "tab_normal": tab_normal, "arm_center": arm_center}
+
+    outer = prof.point(th_p, z0, SKIN + PT)
+    radial = Vector((math.cos(th_p), math.sin(th_p), 0))
+    slot_pts = {s: prof.point(ang(sgn * (slot_in + slot_out) / 2), z0 + BH * .55, SKIN + .0098)
+                for s, sgn in (("left", -1), ("right", 1))}
+    print("Patch: armpit z=%.3f, patch z=%.3f, theta=%.0f deg, R=%.3f, sleeve faces removed=%d" % (
+        armpit, z0, math.degrees(th_p), Rp, removed))
+    return {"point": outer, "normal": radial, "center": prof.point(th_p, z0, SKIN + PT / 2),
+            "armpit": armpit, "z": z0, "housing": body, "band": band, "prof": prof,
+            "skin": SKIN, "theta": th_p, "ang": ang, "slot_pts": slot_pts, "band_half": BH,
+            "tab": tab, "tab_point": tab_point, "tab_normal": tab_normal,
+            "arm_center": Vector((ax, ay, z0)), "window": (z_lo, z_hi)}
 
 
 def view_dir(yaw, pitch):
@@ -690,7 +835,8 @@ def choose_patch_view(point, normal):
     dg = bpy.context.evaluated_depsgraph_get()
     scene = bpy.context.scene
     best = None
-    for yaw, pitch in ((20, -30), (25, -35), (15, -25), (20, -40), (30, -30), (10, -30),
+    for yaw, pitch in ((40, -45), (35, -40), (35, -50), (30, -45), (45, -50), (30, -35),
+                       (25, -40), (20, -30), (25, -35), (15, -25), (20, -40), (30, -30), (10, -30),
                        (20, -20), (0, -30), (20, -50), (10, -45), (0, -45)):
         d = view_dir(yaw, pitch)
         facing = d.dot(normal)
@@ -700,7 +846,7 @@ def choose_patch_view(point, normal):
             hit, *_ = scene.ray_cast(dg, o, d, distance=1.5)
             clear += 0 if hit else 1
         score = (clear, facing)
-        if clear == 5 and facing >= .5:
+        if clear == 5 and facing >= .62:
             print("Close-up view: yaw %d pitch %d facing %.2f" % (yaw, pitch, facing))
             return d
         if best is None or score > best[0]:
@@ -719,11 +865,11 @@ def build_patch_exploded(mats, center=STACK_CENTER):
     Layers run from the skin side (bottom) to the outside (top) with clear gaps,
     and every labelled part returns an anchor so callouts land on the right layer.
     """
-    ivory, dark, navy, teal, coral, metal, brass, skin, blue = (mats[k] for k in
-        ("ivory","dark","navy","teal","coral","metal","brass","skin","blue"))
+    ivory, dark, navy, teal, coral, metal, brass, skin, blue, silicone, slate, green = (mats[k] for k in
+        ("ivory","dark","navy","teal","coral","metal","brass","skin","blue","silicone","slate","led"))
     x, y, z0 = center
     gap = .05
-    layers = [("adhesive", .24), ("thermal", .22), ("pcb", .25), ("battery", .12), ("cover", .24)]
+    layers = [("base", .24), ("thermal", .22), ("pcb", .25), ("battery", .12), ("cover", .24)]
     total = sum(h for _, h in layers) + gap * (len(layers) - 1)
     zc, spans, cur = {}, {}, z0 - total / 2
     for key, h in layers:
@@ -731,11 +877,25 @@ def build_patch_exploded(mats, center=STACK_CENTER):
         spans[key] = (cur, cur + h)
         cur += h + gap
     a = {}
-    # 1. Replaceable adhesive / skin-contact interface (skin side).
-    za = zc["adhesive"]
-    box("EXPLODED · replaceable adhesive", (x, y-.03, za), (.45, .025, .24), ivory, .05)
-    box("EXPLODED · skin-side liner", (x, y-.052, za), (.36, .008, .17), skin, .04)
-    a["adhesive"] = Vector((x-.19, y-.057, za))
+    # 1. Housing base: the skin-contact face, with windows for the temperature
+    #    sensor and the optical heart-rate sensor (no adhesive), and a strap slot
+    #    on each end so the elastic strap threads through both sides.
+    za = zc["base"]
+    box("EXPLODED · housing base · skin-contact face", (x, y-.03, za), (.45, .03, .24), silicone, .05)
+    disk("Skin-side window · dual temperature", (x-.12, y-.047, za), .045, .008, coral)
+    disk("Skin-side window · temperature probe", (x-.12, y-.052, za), .016, .006, blue)
+    disk("Skin-side window · optical heart rate", (x+.11, y-.047, za), .052, .008, dark)
+    for dx in (-.02, .02):
+        disk("Skin-side window · green LED", (x+.11+dx, y-.053, za+.012), .009, .005, green)
+    box("Skin-side window · photodiode", (x+.11, y-.053, za-.018), (.02, .005, .014), metal, .003)
+    for sgn in (-1, 1):
+        box("Strap slot bar", (x+sgn*.262, y-.05, za), (.028, .03, .19), silicone, .01)
+        for dz in (-.088, .088):
+            box("Strap slot frame", (x+sgn*.243, y-.04, za+dz), (.065, .028, .022), silicone, .008)
+        box("Elastic strap · through the slot", (x+sgn*.325, y-.022, za), (.17, .016, .15), slate, .012)
+        box("Elastic strap · folded back over the bar", (x+sgn*.30, y-.074, za), (.08, .014, .15), slate, .012)
+    a["base"] = Vector((x-.17, y-.047, za-.095))
+    a["strap"] = Vector((x+.375, y-.032, za+.04))
     # 2. Thermal layer with the paired temperature points T1 (skin side) / T2 (outer side).
     zt = zc["thermal"]
     box("EXPLODED · thin thermal barrier", (x, y-.03, zt), (.43, .024, .22), dark, .04)
@@ -828,6 +988,9 @@ def main():
       "blue":mat("Patch housing · reference blue",(.10,.27,.55),rough=.45),
       "slate":mat("Elastic band · dark slate",(.075,.09,.115),rough=.86),
       "velcro":mat("Velcro tab · grey olive",(.32,.33,.29),rough=.95),
+      "silicone":mat("Skin-contact silicone · light grey",(.60,.63,.66),rough=.5),
+      "led":mat("PPG green LED",(.10,.75,.30),rough=.3,emission=.6),
+      "sleeve_edge":mat("Sleeve cut edge · desert uniform",(.47,.37,.24),rough=.92),
       "card":flat_mat("Caption card · warm cream",(.96,.94,.90),1.05),
       "flat_ink":flat_mat("Caption ink · flat",(.03,.035,.05),1.0),
       "flat_teal":flat_mat("Callout teal · flat",(.08,.50,.43),1.0),
@@ -868,7 +1031,7 @@ def main():
     bpy.context.view_layer.update()
     overlay(hero,"Hero title","MED-CORE  |  위팔 생체 패치 · 분대장 엣지 단말",-2.88,1.55,.09,mats["ink"],True)
     overlay(hero,"Hero subtitle","위팔 웨어러블  ·  분대장 단말 엣지 AI  ·  부대 폐쇄망 안에서 처리",-2.86,1.37,.056,mats["ink"])
-    overlay(hero,"Wearable label","01  착용 병사 · 위팔 안쪽 패치",-2.84,1.08,.058,mats["ink"],True)
+    overlay(hero,"Wearable label","01  착용 병사 · 소매 안 위팔 패치",-2.84,1.08,.058,mats["ink"],True)
     overlay(hero,"Patch label","02  센서 패치 · 10배 확대",-.16,1.08,.058,mats["ink"],True)
     overlay(hero,"Terminal label","03  분대장 단말",1.65,1.08,.058,mats["ink"],True)
     overlay(hero,"Sensor key","이중 온도 T1·T2  ·  광학 PPG 심박  ·  가속도는 심박 보정에만",-.70,-1.30,.052,mats["ink"],True)
@@ -884,10 +1047,12 @@ def main():
     scene.render.resolution_x=1800
     scene.render.resolution_y=1012
     scene.render.resolution_percentage=100
-    scene.cycles.samples=20
+    scene.cycles.samples=spp(20)
     scene.render.threads_mode="FIXED"
     scene.render.threads=8
-    bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND)
+    scene.render.resolution_percentage=50 if PREVIEW_DIR else 100
+    if not PREVIEW_DIR:
+        bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND)
     bpy.ops.render.render(write_still=True)
 
     # Separate close-up output for sensor and patch review; keep hero camera active in .blend.
@@ -902,7 +1067,7 @@ def main():
     scene.render.filepath=OUT_DETAIL
     scene.render.resolution_x=1600
     scene.render.resolution_y=1000
-    scene.cycles.samples=24
+    scene.cycles.samples=spp(24)
     bpy.context.view_layer.update()
     A=stack["anchors"]
     sx_l,_=cam_xy(detail,(stack["left"],-.02,stack["z"]))
@@ -924,29 +1089,41 @@ def main():
         ("imu","IMU · 심박 움직임 보정",A["imu"],"R"),
         ("mcu","MCU · BLE 무선",A["mcu"],"L"),
         ("thermal","T1 · T2 이중 온도",A["thermal"],"L"),
-        ("adhesive","피부 접촉 · 교체형 점착층",A["adhesive"],"L"),
-    ],sx_l-.30,sx_r+.30,.036,mats["ink"],mats["teal"],depth=2.0,bold_keys=("ppg","thermal"))
+        ("base","하우징 바닥 · 피부 접촉면(센서 창)",A["base"],"L"),
+        ("strap","양쪽 스트랩 슬롯 · 신축성 밴드",A["strap"],"R"),
+    ],sx_l-.30,sx_r+.30,.036,mats["ink"],mats["teal"],depth=2.0,bold_keys=("ppg","thermal","strap"))
     bpy.ops.render.render(write_still=True)
     for note in detail_notes:
         bpy.data.objects.remove(note, do_unlink=True)
 
-    # Close-up from below-front: the angle that actually sees the torso-facing patch.
-    P,N=wearable["point"],wearable["normal"]
+    # Close-up from below-front: the angle that actually sees the torso-facing patch
+    # through the cut-away sleeve.
+    W=wearable
+    P,N=W["point"],W["normal"]
+    prof,ang,SK,z0,BH=W["prof"],W["ang"],W["skin"],W["z"],W["band_half"]
     vdir=choose_patch_view(P,N)
-    target=P+Vector((0,0,.035))-N*.02
-    wearer_cam=camera("Camera · wearable patch on soldier",tuple(target+vdir*1.2),tuple(target),.44)
+    OS=.30                       # orthographic width of the close-up (m)
+    k=OS/.44                     # caption scale relative to the earlier 0.44 m framing
+    half=OS/2
+    target=P.lerp(W["arm_center"],.3)+Vector((0,0,.004))
+    wearer_cam=camera("Camera · wearable patch on soldier",tuple(target+vdir*1.2),tuple(target),OS)
     wearer_cam.data.clip_start=.005
     scene.camera=wearer_cam
     scene.render.filepath=OUT_WEARER
     scene.render.resolution_x=1200
     scene.render.resolution_y=1200
-    scene.cycles.samples=24
+    scene.cycles.samples=spp(24)
     bpy.context.view_layer.update()
     D=.03   # caption plane: closer to the camera than anything in the shot
     ink,card,teal=mats["flat_ink"],mats["card"],mats["flat_teal"]
+    dg=bpy.context.evaluated_depsgraph_get()
+
+    def visible(pt):
+        hit,*_=scene.ray_cast(dg,pt+vdir*.0025,vdir,distance=1.5)
+        return not hit
 
     def card_block(key,lines,x,y):
-        pad=.011
+        pad=.011*k
         w=max(est_width(t,s) for t,s,_ in lines)+pad*2
         h=sum(s*1.5 for _,s,_ in lines)+pad*1.2
         objs=[overlay_card(wearer_cam,f"Close-up card · {key}",x,y,w,h,card,D+.002)]
@@ -957,47 +1134,71 @@ def main():
             yy-=s*.3
         return objs
 
-    def close_callout(key,text,world,side,ly):
-        ax,ay=cam_xy(wearer_cam,world)
-        s=.0095
-        w=est_width(text,s)+.02
-        h=s*2.2
-        col=.07 if side=="R" else -.07
-        end=col-.006 if side=="R" else col+.006
-        pts=[(ax,ay),(end,ly)]
-        objs=[overlay_path(wearer_cam,f"Close-up leader · {key}",pts,teal,.0011,D+.001),
-              overlay_dot(wearer_cam,f"Close-up dot · {key}",ax,ay,.0032,teal,D+.0005)]
-        x0=col if side=="R" else col-w
-        objs.append(overlay_card(wearer_cam,f"Close-up card · {key}",x0,ly+h/2,w,h,card,D+.002))
-        objs.append(overlay(wearer_cam,f"Close-up label · {key}",text,x0+.01,ly,s,ink,True,D,align_y="CENTER"))
-        return objs
+    def first_visible(points):
+        for p in points:
+            if visible(p):
+                return p
+        return points[0]
 
-    # Band anchor: the band point most facing the camera that is not hidden.
-    dg=bpy.context.evaluated_depsgraph_get()
-    ac=wearable["arm_center"]
-    ring=[v for v in wearable["band_ring"] if (v-P).length>.04]
-    ring.sort(key=lambda v:-(v-ac).normalized().dot(vdir))
-    band_pt=ring[0]
-    for v in ring[:24]:
-        hit,*_=scene.ray_cast(dg,v+(v-ac).normalized()*.006,vdir,distance=1.5)
-        if not hit:
-            band_pt=v
-            break
-    band_pt=band_pt-Vector((0,0,.011))
-    patch_pt=wearable["center"]+N*.005
-    px,py=cam_xy(wearer_cam,patch_pt)
-    bx,by=cam_xy(wearer_cam,band_pt)
-    side="R" if (px+bx)/2<.02 else "L"
-    ly_patch,ly_band=py,by
-    if abs(py-by)<.04:
-        mid=(py+by)/2
-        ly_patch,ly_band=(mid+.02,mid-.02) if py>=by else (mid-.02,mid+.02)
-    closeup_notes=card_block("title",[("위팔 안쪽 · 패치 착용 위치",.0135,True),
-                                      ("겨드랑이에서 손가락 3~4개 아래 · 몸통 쪽 면",.0088,False)],-.205,.205)
-    closeup_notes+=card_block("note",[("실제로는 군복 소매 안, 피부에 직접 닿게 착용합니다",.0082,False),
-                                      ("그림의 패치는 위치를 보여 주기 위한 표시입니다",.0082,False)],-.205,-.168)
-    closeup_notes+=close_callout("patch","패치 50 × 35 mm",patch_pt,side,ly_patch)
-    closeup_notes+=close_callout("band","신축성 밴드 · 벨크로 고정",band_pt,side,ly_band)
+    th_c=math.atan2(vdir.y,vdir.x)          # the side of the arm facing the camera
+    def facing(th):
+        return math.cos(th-th_c)
+    def away_from_patch(th,limit):
+        d=(th-W["theta"]+math.pi)%(2*math.pi)-math.pi
+        return abs(d)>limit
+    ths=[th_c+math.radians(3*i) for i in range(-30,31)]
+    # Anchors on the geometry, each checked for a clear line of sight.
+    patch_pt=P+Vector((0,0,.009))
+    slots=sorted(W["slot_pts"].values(),key=lambda p:(not visible(p),-(p-W["arm_center"]).normalized().dot(vdir)))
+    slot_pt=slots[0]
+    strap_ths=sorted([t for t in ths if away_from_patch(t,.75)],key=lambda t:-facing(t))
+    strap_pt=first_visible([prof.point(t,z0-BH*.4,SK+.0026) for t in strap_ths])
+    z_hi=W["window"][1]
+    th_strap=prof.theta_of(strap_pt)
+    edge_ths=sorted([t for t in ths if away_from_patch(t,.5)],key=lambda t:-(facing(t)-.6*abs(math.cos(t-th_strap))))
+    edge_pt=first_visible([prof.point(t,z_hi+.0028,-.001) for t in edge_ths])
+
+    s_lab=.0095*k
+    items=[("patch","센서 패치 50 × 35 mm",patch_pt),
+           ("slot","양쪽 스트랩 슬롯",slot_pt),
+           ("strap","신축성 스트랩 · 벨크로",strap_pt),
+           ("edge","군복 소매 (절개 표시)",edge_pt)]
+    placed=[]
+    for key,text,world in items:
+        x,y=cam_xy(wearer_cam,world)
+        w=est_width(text,s_lab)+.02*k
+        # Prefer the near side, but never let a card reach back over its own anchor.
+        side="L" if x<0 else "R"
+        if side=="L" and x-.10*half-w<-.97*half:
+            side="R"
+        if side=="R" and x+.10*half+w>.97*half:
+            side="L"
+        placed.append([key,text,x,y,side,w])
+    closeup_notes=[]
+    for side in ("L","R"):
+        rows=[r for r in placed if r[4]==side]
+        if not rows:
+            continue
+        ys=spread([r[3] for r in rows],s_lab*3.4)
+        ys=[min(max(v,-.36*half),.62*half) for v in ys]
+        for (key,text,x,y,_,w),ly in zip(rows,ys):
+            h=s_lab*2.2
+            if side=="R":
+                x0=max(.30*half,max(r[2] for r in rows)+.10*half)
+                x0=min(x0,.97*half-w)
+                end=x0-.006*k
+            else:
+                x0=min(-.30*half,min(r[2] for r in rows)-.10*half)-w
+                x0=max(x0,-.97*half)
+                end=x0+w+.006*k
+            closeup_notes+=[overlay_path(wearer_cam,f"Close-up leader · {key}",[(x,y),(end,ly)],teal,.0011*k,D+.001),
+                            overlay_dot(wearer_cam,f"Close-up dot · {key}",x,y,.0032*k,teal,D+.0005),
+                            overlay_card(wearer_cam,f"Close-up card · {key}",x0,ly+h/2,w,h,card,D+.002),
+                            overlay(wearer_cam,f"Close-up label · {key}",text,x0+.01*k,ly,s_lab,ink,True,D,align_y="CENTER")]
+    closeup_notes+=card_block("title",[("위팔 안쪽 · 패치 착용 위치",.0135*k,True),
+                                       ("겨드랑이에서 손가락 3~4개 아래 · 몸통 쪽 면",.0088*k,False)],-.93*half,.93*half)
+    closeup_notes+=card_block("note",[("군복 소매 안에서 피부에 직접 닿게 착용 · 센서는 피부 쪽 면",.0082*k,False),
+                                      ("점착식이 아니라 패치 양쪽 슬롯에 끼운 스트랩을 팔에 감아 고정",.0082*k,False)],-.93*half,-.76*half)
     bpy.ops.render.render(write_still=True)
     for note in closeup_notes:
         bpy.data.objects.remove(note, do_unlink=True)
@@ -1010,6 +1211,8 @@ def main():
     scene.render.filepath=OUT_HERO
     scene.render.resolution_x=1800
     scene.render.resolution_y=1012
+    if PREVIEW_DIR:
+        return
     bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND)
     os.makedirs(WEB_ASSET_DIR, exist_ok=True)
     for source, name in ((OUT_HERO,"med-core-overview.png"),

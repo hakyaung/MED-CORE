@@ -4,7 +4,7 @@
 
 - `med-core-upper-arm-mvp.blend` — editable Blender scene with a textured full-body soldier, upper-arm patch, exploded patch stack, and squad edge terminal.
 - `med-core-upper-arm-mvp.png` — full-body system overview.
-- `med-core-wearer-patch-closeup.png` — close-up of the patch placement on the upper arm.
+- `med-core-wearer-patch-closeup.png` — close-up of the strap-mounted patch on the inner upper arm, seen through a cut-away in the sleeve.
 - `med-core-patch-exploded-detail.png` — annotated sensor-stack concept, shown at approximately 10× presentation scale.
 - `medcore_soldier_patch_scene.py` — Blender scene generator.
 - `export_medcore_web_glb.py` — exports the interactive web-viewer model to `../../model-assets/med-core-system.glb`.
@@ -13,8 +13,9 @@
 
 ## Design basis
 
-- The patch follows `docs/패치부착예시_1.png`: upper inner arm, below the armpit, with the intended sensor contact on the skin side under clothing. The hero view places a small visible marker on the uniform to make its position legible; this is a presentation convention, not a validated attachment method.
-- The physical patch is represented as a low-profile 50 × 35 mm concept. The exploded stack separates the flexible cover, low-profile cell, MCU/BLE board, optical PPG, motion sensor, dual temperature points, and replaceable skin-contact adhesive. The exploded stack is enlarged for explanation and is not a production drawing.
+- The patch follows `docs/패치부착예시_1.png`: inner upper arm, three to four finger widths below the armpit, on the torso-facing side, worn under the uniform sleeve with the sensor face on the skin. It is not adhesive: the patch body has a strap slot on each end, and an elastic strap threads through both slots, wraps the arm and closes with velcro.
+- To show a part that is normally hidden, the generator cuts a window in the sleeve around the strap (clean horizontal cuts, a skin surface underneath, and visible fabric edges). The cut-away is a presentation convention, also kept in the web GLB.
+- The physical patch is represented as a low-profile 50 × 35 mm concept that follows the curve of the arm. The exploded stack separates the flexible cover, low-profile cell, MCU/BLE board with optical PPG and motion sensor, dual temperature points, and the housing base: the skin-contact face with temperature and PPG windows, with the strap slots on both ends. The exploded stack is enlarged for explanation and is not a production drawing.
 - `docs/패치부착예시_2.png` describes PPG as the primary heart-rate signal and the accelerometer as motion correction. The temperature sensor stack is shown as a measurement concept; this render does not establish core-temperature accuracy.
 - The separate squad terminal displays illustrative local-edge values and an alert. All readings are demo values. The on-premises / closed-network target is based on `docs/pipeline.md` and the [MED-CORE demo pipeline](https://med-core-seven.vercel.app/); the render does not claim KCMVP certification or a working secure radio.
 - `docs/MED-CORE 체온 측정 정확도 근거.pdf` also includes an alternate chest-center concept. This model follows the upper-arm sketches instead of combining attachment locations.
@@ -32,6 +33,12 @@ From this directory in Blender 5.x:
 ```powershell
 blender -b --python .\medcore_soldier_patch_scene.py
 blender -b --python .\export_medcore_web_glb.py
+```
+
+Quick low-sample check that writes only to the given folder (no .blend, no web assets):
+
+```powershell
+blender -b --python .\medcore_soldier_patch_scene.py -- --preview <folder>
 ```
 
 ## Project references
