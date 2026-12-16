@@ -1,5 +1,10 @@
 tests/
 scripts/
-docs/
+docs/*
+!docs/ECTemp 검증 근거.pdf
+!docs/MED-CORE 체온 위험 기준 설계안.pdf
+!docs/MED-CORE 체온 측정 정확도 근거.pdf
+!docs/패치부착예시_1.png
+!docs/패치부착예시_2.png
 .env*
 video/

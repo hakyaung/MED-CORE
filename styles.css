@@ -235,6 +235,9 @@ tr:last-child td { border-bottom: 0; }
 .evidence-note-card h3 { margin: 10px 0 8px; font-size: 17px; }
 .evidence-note-card p { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .evidence-note-card .equation { padding: 10px 12px; border-radius: 10px; background: var(--alt); color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.evidence-image-frame { margin: 12px 0 8px; }
+.evidence-figure { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.evidence-image-frame .chart-caption { margin: 8px 0 0; }
 .evidence-boundary { margin: 22px 0 0; padding: 16px 18px; border-radius: 12px; background: var(--watch-soft); color: var(--ink); font-size: 14px; }
 .evidence-boundary b { color: var(--watch); }
 @media (max-width: 720px) {

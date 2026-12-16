@@ -23,6 +23,7 @@ const types = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".pdf": "application/pdf",
   ".md": "text/markdown; charset=utf-8",
 };
 

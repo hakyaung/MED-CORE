@@ -245,6 +245,15 @@ function drawEvidenceCharts() {
 
   renderAgreement("ev-usariem");
 
+  renderHorizontal("ev-ectemp-sensitivity", [
+    { label: "38.0° 초과", value: 96 }, { label: "38.5° 초과", value: 88 },
+    { label: "38.75° 초과", value: 73 }, { label: "39.0° 초과", value: 48 },
+  ], { label: "ECTemp 추정 임계값별 민감도 · 엘리트 선수 연구", max: 100, ticks: [0, 25, 50, 75, 100], tickFormat: percent, valueFormat: percent, height: 250, left: 91, right: 50 });
+
+  renderBars("ev-cold-sensor-bias", [
+    { label: "온화 23.2°", value: 0.09, secondary: true }, { label: "혹한 −18.7°", value: 2.16 },
+  ], { label: "이중 센서의 환경별 식도 기준 평균 편향 · n=21", max: 3, ticks: [0, 1, 2, 3], tickFormat: value => `${value.toFixed(0)}°C`, valueFormat: value => `+${value.toFixed(2)}°C` });
+
   renderHorizontal("ev-ktas-reliability", [
     { label: "가중 κ", value: 0.73 }, { label: "관찰 일치도", value: 0.77, secondary: true },
   ], { label: "KTAS 간호사 간 분류 신뢰도 · 성인 자료", max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], tickFormat: value => value.toFixed(2), valueFormat: value => value.toFixed(2), height: 250, left: 98, right: 42 });

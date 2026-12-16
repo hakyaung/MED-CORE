@@ -318,6 +318,72 @@
         </div>
 
         <div class="evidence-group">
+          <h3 class="evidence-group-title">추가 검증 자료 · 체온 추정과 위험 기준</h3>
+          <p class="meta evidence-intro">이번에 추가된 논문·설계 자료에서 기존 Buller 2013 수치와 겹치는 값은 반복하지 않고, 새로 확인된 성능 한계와 설계 기준만 반영했습니다. 아래 연구 결과는 MED-CORE 시제품 성능이 아닙니다.</p>
+          <div class="evidence-grid">
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag study">de Korte et al. · 2022</span><h3>ECTemp는 39°C 이상에서 민감도가 낮아짐</h3></div><span class="evidence-unit">민감도 %</span></div>
+              <svg id="ev-ectemp-sensitivity" class="evidence-chart" role="img" aria-label="101명 엘리트 선수 연구에서 ECTemp 임계값이 38.0도 초과일 때 민감도 96%, 38.5도 초과 88%, 38.75도 초과 73%, 39도 초과 48%"></svg>
+              <p class="chart-caption">고온·고습 모의 환경(31.6°C, 상대습도 74%)에서 엘리트 선수 101명, 5,025개 측정값을 분석했습니다. 전체 RMSE는 0.35±0.18°C, 편향은 +0.15°C, 일치한계는 ±0.45°C였습니다. 임계값 순서대로 특이도는 75%, 86%, 93%, 97%로 높아졌지만, 39.0°C 초과 민감도는 48%였습니다. 심박 기반 추정만으로 고온 위험을 배제하면 안 됩니다. 군 장병이나 MED-CORE 패치 검증 결과는 아닙니다.</p>
+              <a class="evidence-source" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9256956/" target="_blank" rel="noopener noreferrer">de Korte et al. · Frontiers in Sports and Active Living · 2022 ↗</a>
+              <a class="evidence-source" href="docs/ECTemp%20%EA%B2%80%EC%A6%9D%20%EA%B7%BC%EA%B1%B0.pdf" target="_blank" rel="noopener noreferrer">첨부 원문 요약 · ECTemp 검증 근거 PDF ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag study">Kimberger et al. · 2009 · Epstein et al. · 2015</span><h3>이중 온도 센서의 공개 검증 사례</h3></div><span class="evidence-unit">측정 오차</span></div>
+              <p class="chart-caption"><b>수술·중환자 진료 표본:</b> 68명, 1,287쌍의 측정값 중 98%가 식도 기준 온도 ±0.5°C 안에 있었고, 평균 편향은 −0.08°C였습니다. 일치한계는 −0.66~+0.50°C였습니다. 발열 감지 민감도·특이도는 86%·97%, 저체온 감지는 77%·93%로 보고됐습니다.</p>
+              <p class="chart-caption"><b>40°C 환경 운동 실험:</b> 남성 17명에서 Dräger 이중 센서 평균은 직장 온도 평균과 +0.3°C 이내였습니다(r=.99). 보정 후 잔차는 ±0.5°C 범위였지만, 노출 초기 30분에는 일치도가 낮았습니다. 서로 다른 센서·대상·실험 조건의 결과이므로 한 성능값으로 합치지 않았습니다.</p>
+              <a class="evidence-source" href="https://pubmed.ncbi.nlm.nih.gov/19482858/" target="_blank" rel="noopener noreferrer">Kimberger et al. · British Journal of Anaesthesia · 2009 ↗</a>
+              <a class="evidence-source" href="https://link.springer.com/article/10.1186/2046-7648-4-S1-A28" target="_blank" rel="noopener noreferrer">Epstein et al. · Extreme Physiology &amp; Medicine · 2015 · 학술대회 초록 ↗</a>
+              <a class="evidence-source" href="docs/MED-CORE%20%EC%B2%B4%EC%98%A8%20%EC%B8%A1%EC%A0%95%20%EC%A0%95%ED%99%95%EB%8F%84%20%EA%B7%BC%EA%B1%B0.pdf" target="_blank" rel="noopener noreferrer">첨부 원문 요약 · 체온 측정 정확도 근거 PDF ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag study">Masè et al. · 2022</span><h3>혹한에서 열유속 센서 오차가 커짐</h3></div><span class="evidence-unit">편향 °C</span></div>
+              <svg id="ev-cold-sensor-bias" class="evidence-chart" role="img" aria-label="21명 교차 실험에서 이중 센서의 식도 온도 대비 평균 편향은 온화한 환경 0.09도, 영하 18.7도 환경 2.16도"></svg>
+              <p class="chart-caption">21명이 23.2°C와 −18.7°C 환경에 각각 10분 노출된 교차 실험입니다. 식도 기준 대비 평균 편향은 온화한 조건 +0.09°C, 혹한 조건 +2.16°C였습니다. 혹한 조건의 일치한계는 −0.89~+5.22°C였고 상관도 거의 없었습니다. 직전 저온 노출이 이후 온화한 조건의 센서값에도 영향을 줬습니다(p&lt;.00001). 해당 이중 센서의 특정 실험 결과로, 모든 열유속 센서에 일반화하지 않습니다.</p>
+              <a class="evidence-source" href="https://www.frontiersin.org/articles/10.3389/fphys.2022.830059/full" target="_blank" rel="noopener noreferrer">Masè et al. · Frontiers in Physiology 13:830059 · 2022 ↗</a>
+              <a class="evidence-source" href="docs/MED-CORE%20%EC%B2%B4%EC%98%A8%20%EC%B8%A1%EC%A0%95%20%EC%A0%95%ED%99%95%EB%8F%84%20%EA%B7%BC%EA%B1%B0.pdf" target="_blank" rel="noopener noreferrer">첨부 원문 요약 · 체온 측정 정확도 근거 PDF ↗</a>
+            </article>
+
+            <article class="card evidence-note-card">
+              <span class="evidence-tag simulated">MED-CORE 기준 설계 초안 · 검증 전</span>
+              <h3>체온 한 숫자 대신 네 층을 함께 판단</h3>
+              <p class="equation">절대 체온 + 개인 기준선 + 상승 추세·예상 도달 + 누적 노출시간</p>
+              <p>첨부 설계안은 국제·군 지침의 절대 체온을 출발점으로 삼고, 개인차·상승 속도·지속 시간을 보조 기준으로 결합합니다. 초안의 참고 구간은 38.0°C 주의, 38.5~39.0°C 경고, 40.0°C 휴식·냉각, 40.5°C 초과와 의식 이상 응급으로 제시돼 있습니다. 이는 부대 의료진 검토 전 설계안이며 공식 진료 지침이나 검증된 MED-CORE 경보 기준이 아닙니다.</p>
+              <a class="evidence-source" href="docs/MED-CORE%20%EC%B2%B4%EC%98%A8%20%EC%9C%84%ED%97%98%20%EA%B8%B0%EC%A4%80%20%EC%84%A4%EA%B3%84%EC%95%88.pdf" target="_blank" rel="noopener noreferrer">첨부 설계안 · 체온 위험 기준 설계안 PDF ↗</a>
+            </article>
+          </div>
+        </div>
+
+        <div class="evidence-group">
+          <h3 class="evidence-group-title">추가 설계 이미지 · 패치 부착과 측정 흐름</h3>
+          <p class="meta evidence-intro">두 이미지는 이번에 추가된 제품 구상 시안입니다. 그림 속 배치·부품·측정 성능은 양산 시제품의 시험 결과가 아닙니다.</p>
+          <div class="evidence-grid">
+            <article class="card evidence-note-card">
+              <span class="evidence-tag simulated">제품 설계 시안</span>
+              <h3>상완 안쪽 부착 위치와 패치 형태</h3>
+              <figure class="evidence-image-frame">
+                <img class="evidence-figure" src="docs/%ED%8C%A8%EC%B9%98%EB%B6%80%EC%B0%A9%EC%98%88%EC%8B%9C_1.png" alt="상완 안쪽에 부착하는 MED-CORE 위팔 패치의 위치와 센서 구성 시안" loading="lazy">
+                <figcaption class="chart-caption">겨드랑이 아래 상완 안쪽 착용을 제안한 시안입니다. 부착감·고정력·군장 및 의복 간섭은 현장 시험 전입니다.</figcaption>
+              </figure>
+              <a class="evidence-source" href="docs/%ED%8C%A8%EC%B9%98%EB%B6%80%EC%B0%A9%EC%98%88%EC%8B%9C_1.png" target="_blank" rel="noopener noreferrer">부착 위치 이미지 원본 보기 ↗</a>
+            </article>
+
+            <article class="card evidence-note-card">
+              <span class="evidence-tag study">센서 설계 시안 · 참고 연구 별도</span>
+              <h3>심박을 주 신호로, 가속도를 움직임 보정에 활용</h3>
+              <figure class="evidence-image-frame">
+                <img class="evidence-figure" src="docs/%ED%8C%A8%EC%B9%98%EB%B6%80%EC%B0%A9%EC%98%88%EC%8B%9C_2.png" alt="광학 심박과 이중 온도 센서, 가속도계의 신호 처리 흐름을 나타낸 시안" loading="lazy">
+                <figcaption class="chart-caption">16명 대상, 9개 활동 반복 연구에서 Polar Verity Sense 상완 PPG는 Polar H10 ECG 기준 MAE 1.43 bpm이었습니다. 상용 기기 결과이며 MED-CORE 센서의 오차가 아닙니다. 실제 패치는 동작별 검증이 필요합니다.</figcaption>
+              </figure>
+              <a class="evidence-source" href="https://cardio.jmir.org/2025/1/e67110" target="_blank" rel="noopener noreferrer">Schweizer &amp; Gilgen-Ammann · JMIR Cardio · 2025 · 상완 PPG 검증 ↗</a>
+              <a class="evidence-source" href="docs/%ED%8C%A8%EC%B9%98%EB%B6%80%EC%B0%A9%EC%98%88%EC%8B%9C_2.png" target="_blank" rel="noopener noreferrer">측정 흐름 이미지 원본 보기 ↗</a>
+            </article>
+          </div>
+        </div>
+
+        <div class="evidence-group">
           <h3 class="evidence-group-title">추가 근거와 그래프 적용 범위</h3>
           <div class="evidence-grid evidence-notes">
             <article class="card evidence-note-card">
