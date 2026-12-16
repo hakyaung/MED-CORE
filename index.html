@@ -13,7 +13,7 @@
   <header class="top">
     <a class="brand" href="#flow"><span class="mark" aria-hidden="true">M</span>MED-CORE <span class="sub">9조</span></a>
     <nav aria-label="주요 메뉴">
-      <a href="#stage1">훈련 전</a><a href="#stage2">훈련 중</a><a href="#stage3">보고·환류</a><a href="#market">확장</a>
+      <a href="#stage1">훈련 전</a><a href="#stage2">훈련 중</a><a href="#stage3">보고·환류</a><a href="#market">확장</a><a class="nav-materials" href="#materials">자료</a>
     </nav>
     <span class="flag">시연용 가상 데이터</span>
   </header>
@@ -181,6 +181,192 @@
       </div>
     </section>
 
+    <section class="band alt" id="materials" aria-labelledby="materialsTitle">
+      <div class="wrap">
+        <div class="head">
+          <p class="kick">DATA &amp; EVIDENCE</p>
+          <h2 id="materialsTitle">근거 자료 · 통계와 연구 결과를 구분합니다</h2>
+          <p>공공기관 발표, 감사 결과 보도, 학술 논문에서 확인되는 수치만 출처 유형과 함께 표시합니다. 아래 값은 출처 발표 시점의 정적 요약이며 공공 API 실시간 연동이나 MED-CORE 시제품의 임상·현장 검증 결과가 아닙니다.</p>
+        </div>
+
+        <div class="evidence-legend" aria-label="자료 유형">
+          <span class="evidence-tag official">공식 통계</span>
+          <span class="evidence-tag study">학술 연구</span>
+          <span class="evidence-tag audit">감사·언론 보도</span>
+          <span class="evidence-tag simulated">제품 시연값은 가상</span>
+        </div>
+
+        <div class="evidence-group">
+          <h3 class="evidence-group-title">현장 문제 · 공개 통계</h3>
+          <p class="meta evidence-intro">군 온열질환 수치는 국회 제출자료를 인용한 보도, 전국 온열질환 수치는 질병관리청 응급실 표본감시, 원격진료는 감사 결과 보도 기준임.</p>
+          <div class="evidence-grid">
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag audit">군 집계 인용 보도</span><h3>군 온열질환 치료 인원</h3></div><span class="evidence-unit">명</span></div>
+              <svg id="ev-military-cases" class="evidence-chart" role="img" aria-label="2021년 123명, 2022년 174명, 2023년 188명, 2024년 204명"></svg>
+              <p class="chart-caption">2021~2024년 연간 수치만 연결함. 2025년 1월~7월 20일은 기사 본문 기준 141명으로 부분집계라 연간 추세에서 제외함. 첨부 자료와 기사 제목의 140명, 본문의 141명이 서로 다름.</p>
+              <a class="evidence-source" href="https://news.nate.com/view/20250728n02395" target="_blank" rel="noopener noreferrer">뉴스1 보도 재전송 · 2025.07.28 · 군 당국 제출자료 인용 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag audit">군 집계 인용 보도</span><h3>군내 온열질환 중증 비율</h3></div><span class="evidence-unit">%</span></div>
+              <svg id="ev-military-severe" class="evidence-chart" role="img" aria-label="군내 온열질환 중증 비율: 2021년 76%, 2022년 82%, 2023년 61%, 2024년 73%"></svg>
+              <p class="chart-caption">군내 치료 자료 중 중증 분류 가능 건 기준이며 민간 의료기관 치료 건은 제외됨. 2025년 7월 20일까지는 군내 치료 85명 중 73명(86%)으로 보도됐으나 연간 자료와 비교하지 않음.</p>
+              <a class="evidence-source" href="https://news.nate.com/view/20250728n02395" target="_blank" rel="noopener noreferrer">뉴스1 보도 재전송 · 2025.07.28 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag official">질병관리청</span><h3>전국 온열질환 응급실감시 신고</h3></div><span class="evidence-unit">명</span></div>
+              <svg id="ev-kdca-cases" class="evidence-chart" role="img" aria-label="질병관리청 온열질환 신고 인원 2021년 1376명, 2022년 1564명, 2023년 2818명, 2024년 3704명, 2025년 4460명, 2026년* 4066명. 별표 수치는 5월15일~9월30일 운영 결과"></svg>
+              <p class="chart-caption">전국 응급실 참여기관의 표본감시로 전수조사가 아님. 운영기간은 2021~2024년 5월 20일~9월 30일, 2025년 5월 15일~9월 25일, 2026년* 5월 15일~9월 30일로 다름. 온열질환자 수에는 추정 사망자가 포함되므로 아래 사망자 차트와 더해 별도 인원처럼 해석하지 않음. 별표 수치는 2026.10.8 운영결과 발표 기준임.</p>
+              <a class="evidence-source" href="https://www.kdca.go.kr/bbs/kdca/263/305335/download.do#page=16" target="_blank" rel="noopener noreferrer">질병관리청 · 2025년 폭염으로 인한 온열질환 신고현황 연보 ↗</a>
+              <a class="evidence-source" href="https://www.kdca.go.kr/kdca/2848/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGa2RjYSUyRjQyJTJGMzEyODk4JTJGYXJ0Y2xWaWV3LmRvJTNG" target="_blank" rel="noopener noreferrer">질병관리청 · 2026 운영 결과 · 본문 발표 10.8 / 페이지 게시 10.12 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag official">질병관리청</span><h3>온열질환 추정 사망자</h3></div><span class="evidence-unit">명</span></div>
+              <svg id="ev-kdca-deaths" class="evidence-chart" role="img" aria-label="온열질환 추정 사망자: 2021년 20명, 2022년 9명, 2023년 32명, 2024년 34명, 2025년 29명, 2026년* 36명. 별표 수치는 5월15일~9월30일 운영 결과"></svg>
+              <p class="chart-caption">온열질환 응급실감시체계의 추정 사망 신고임. 운영기간은 위 연도별 온열질환 집계와 같으며, 위 온열질환자 합계에 이미 포함된 하위 집계임. 사망원인통계와 다른 표본감시 지표이며 확정 사망원인 통계와 동일시하지 않음.</p>
+              <a class="evidence-source" href="https://www.kdca.go.kr/bbs/kdca/263/305335/download.do#page=16" target="_blank" rel="noopener noreferrer">질병관리청 · 2025년 연보 ↗</a>
+              <a class="evidence-source" href="https://www.kdca.go.kr/kdca/2848/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGa2RjYSUyRjQyJTJGMzEyODk4JTJGYXJ0Y2xWaWV3LmRvJTNG" target="_blank" rel="noopener noreferrer">질병관리청 · 2026 운영 결과 · 본문 발표 10.8 / 페이지 게시 10.12 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag official">질병관리청 · 2025</span><h3>주요 발생 장소별 온열질환 신고</h3></div><span class="evidence-unit">명</span></div>
+              <svg id="ev-kdca-places" class="evidence-chart" role="img" aria-label="2025년 주요 장소별 온열질환 신고 인원: 실외 작업장 1431명, 논밭 542명, 길가 522명, 실내 작업장 359명, 운동장·공원 237명, 집 237명"></svg>
+              <p class="chart-caption">질병관리청의 2025년 발생장소 본문 요약·통계포털 기준 일부 주요 장소임. 전체 발생의 79.2%(3,534명)가 실외였음. 차트는 일부 장소만 표시하며, 실외 합계와 하위 장소를 한 차트에서 더하지 않음.</p>
+              <a class="evidence-source" href="https://www.kdca.go.kr/kdca/2848/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGa2RjYSUyRjQyJTJGMjE1NDM0JTJGYXJ0Y2xWaWV3LmRvJTNGcGFzc3dvcmQlM0QlMjZyZ3NFbmRkZVN0ciUzRCUyNmZpbmRUeXBlJTNEc2olMjZmaW5kQ2xTZXElM0QlMjZwYWdlJTNEMSUyNg%3D%3D" target="_blank" rel="noopener noreferrer">질병관리청 · 2025 운영 결과 · 본문 발표 10.16 / 페이지 게시 10.21 ↗</a>
+              <a class="evidence-source" href="https://health.kdca.go.kr/healthhazard/clmtInfo/heatstats" target="_blank" rel="noopener noreferrer">질병관리청 · 건강위해 통계포털 · 발생장소별 온열질환 통계 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag official">질병관리청 · 2026</span><h3>8월 초순 10일간 신고 집중도</h3></div><span class="evidence-unit">전체 대비 %</span></div>
+              <svg id="ev-kdca-peak" class="evidence-chart" role="img" aria-label="2026년 8월 1일부터 10일까지 전체 온열질환 신고의 38.0%, 추정 사망의 44.4%가 발생"></svg>
+              <p class="chart-caption">해당 10일간 온열질환자 1,547명(연간 4,066명의 38.0%), 추정 사망자 16명(연간 36명의 44.4%)이 신고됨. 관측된 기간 집중도이며 개인별 위험 예측 성능을 뜻하지 않음.</p>
+              <a class="evidence-source" href="https://www.kdca.go.kr/kdca/2848/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGa2RjYSUyRjQyJTJGMzEyODk4JTJGYXJ0Y2xWaWV3LmRvJTNG" target="_blank" rel="noopener noreferrer">질병관리청 · 2026 운영 결과 · 본문 발표 10.8 / 페이지 게시 10.12 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag official">질병관리청 · 2025</span><h3>월별 온열질환 응급실 신고</h3></div><span class="evidence-unit">명</span></div>
+              <svg id="ev-kdca-months" class="evidence-chart" role="img" aria-label="2025년 월별 온열질환 신고: 5월 63명, 6월 416명, 7월 2477명, 8월 1315명, 9월 189명"></svg>
+              <p class="chart-caption">2025년 감시기간(5월 15일~9월 25일)의 월별 전국 집계이며 합계는 4,460명임. 5월과 9월은 부분 월임. 여름철 시기별 집중을 보여주는 참고자료로, 특정 부대·훈련장이나 개별 장병의 위험도를 직접 예측하지 않음.</p>
+              <a class="evidence-source" href="https://www.kdca.go.kr/bbs/kdca/263/305335/download.do#page=21" target="_blank" rel="noopener noreferrer">질병관리청 · 2025년 폭염으로 인한 온열질환 신고현황 연보 · 2025.12 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag audit">감사 결과 보도</span><h3>육군 격오지 원격진료 운영</h3></div><span class="evidence-unit">개 부대</span></div>
+              <svg id="ev-telemedicine" class="evidence-chart" role="img" aria-label="육군 격오지 366개 부대 중 원격진료 운영 95개, 미운영 271개"></svg>
+              <p class="chart-caption">감사원 육군본부 정기감사 보도 기준. 미운영 271곳은 총 366곳에서 운영 95곳을 뺀 계산값이며, 비율은 각각 약 26%와 74%임.</p>
+              <a class="evidence-source" href="https://www.yna.co.kr/view/AKR20261109029300001?section=politics/president" target="_blank" rel="noopener noreferrer">연합뉴스 · 감사원 육군본부 정기감사 · 2026.11.09 ↗</a>
+            </article>
+          </div>
+        </div>
+
+        <div class="evidence-group">
+          <h3 class="evidence-group-title">기술·의료 근거 · 논문별 결과</h3>
+          <p class="meta evidence-intro">각 차트는 서로 다른 연구의 실험 지표임. MED-CORE 패치·AI의 성능으로 해석할 수 없으며, 연구 대상과 조건을 카드에 함께 표기함.</p>
+          <div class="evidence-grid">
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag study">USARIEM · Buller et al. · 2013</span><h3>심박 기반 심부체온 추정 오차</h3></div><span class="evidence-unit">°C</span></div>
+              <svg id="ev-usariem" class="evidence-chart" role="img" aria-label="USARIEM 심박 기반 체온 추정의 편향은 마이너스 0.03도, 일치 한계는 플러스마이너스 0.63도. 표준편차 0.32도, RMSE 0.30도"></svg>
+              <p class="chart-caption">USARIEM 공개 성능값임. 점은 편향 −0.03°C, 선은 공개 페이지의 LoA ±0.63°C를 나타냄. 함께 제시된 SD 0.32°C, RMSE 0.30°C는 서로 다른 통계량이라 선의 범위로 합치지 않았으며, MED-CORE 패치의 성능이 아님.</p>
+              <a class="evidence-source" href="https://usariem.health.mil/index.cfm/research/products/cbt_algorithm" target="_blank" rel="noopener noreferrer">미 육군 환경의학연구소 · Core Body Temperature Estimation · 확인 2026 ↗</a>
+              <a class="evidence-source" href="https://pubmed.ncbi.nlm.nih.gov/23780514/" target="_blank" rel="noopener noreferrer">Buller et al. · Physiological Measurement 34(7), 781–798 · 2013 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag study">Welles et al. · 2018</span><h3>비침습 심부체온 추정 RMSE</h3></div><span class="evidence-unit">°C</span></div>
+              <svg id="ev-core-rmse" class="evidence-chart" role="img" aria-label="8명 자원자 실험에서 가슴 위치 RMSE 0.18 플러스마이너스 0.04도, 갈비뼈 0.18 플러스마이너스 0.09도, 흉골 0.20 플러스마이너스 0.10도"></svg>
+              <p class="chart-caption">피부온도·열유속·심박을 칼만 필터에 넣은 8명 자원자 실험의 평균±표준편차. 장비 위치·환경에 따른 결과이며 현장 군장 착용 상태의 MED-CORE 검증 수치가 아님.</p>
+              <a class="evidence-source" href="https://www.sciencedirect.com/science/article/abs/pii/S0010482518301343" target="_blank" rel="noopener noreferrer">Computers in Biology and Medicine · DOI 10.1016/j.compbiomed.2018.05.021 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag study">Choi et al. · 2019</span><h3>KTAS 예측 타당도 지표</h3></div><span class="evidence-unit">%</span></div>
+              <svg id="ev-ktas" class="evidence-chart" role="img" aria-label="2016년 NEDIS 응급실 자료에서 KTAS 민감도 91.6%, 특이도 58.1%, 양성예측도 9.7%, 음성예측도 99.3%"></svg>
+              <p class="chart-caption">2016년 NEDIS의 15세 이상 응급환자 자료. 응급실 사망 또는 중환자실 입원을 응급으로 정의한 분석 결과이며, AI 트리아지 모델 정확도가 아님.</p>
+              <a class="evidence-source" href="https://jkan.or.kr/journal/view.php?number=2793" target="_blank" rel="noopener noreferrer">Journal of Korean Academy of Nursing · 49(1), 26–35 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag study">KTAS 간호사 간 신뢰도 · 2020</span><h3>평가자 간 분류 신뢰도</h3></div><span class="evidence-unit">계수</span></div>
+              <svg id="ev-ktas-reliability" class="evidence-chart" role="img" aria-label="간호사 간 신뢰도 연구 성인 자료: 가중 카파 0.73, 관찰 일치도 0.77"></svg>
+              <p class="chart-caption">일개 지역응급의료센터에서 2018.1.4~6.30에 성인 400명의 중증도를 연구자와 분류 간호사가 평가한 결과임. 가중 κ=.73, 관찰 일치도 77%로 보고됨. 서로 다른 신뢰도 지표이며 전국 표준값 또는 MED-CORE AI 성능과 직접 비교하지 않음.</p>
+              <a class="evidence-source" href="https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART002590199" target="_blank" rel="noopener noreferrer">양정은·이은자 · 동서간호학연구지 26(1) · 2020 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag study">Chaharsoughi et al. · 2025</span><h3>SBAR 교육 전후 임상 오류 보고 건수</h3></div><span class="evidence-unit">건</span></div>
+              <svg id="ev-sbar" class="evidence-chart" role="img" aria-label="이란 단일 응급실의 3개월 전후 비교에서 오류 보고 건수 102건에서 25건으로 감소"></svg>
+              <p class="chart-caption">단일 이란 응급실, 간호사 61명, 각 3개월의 단일군 전후 연구임. 처벌·비난 우려로 오류 보고가 누락될 수 있다고 연구진이 한계로 명시함. 환자 수로 보정한 발생률이나 군 의료 환경의 효과로 일반화하지 않음.</p>
+              <a class="evidence-source" href="https://pubmed.ncbi.nlm.nih.gov/41334276/" target="_blank" rel="noopener noreferrer">Journal of Education and Health Promotion · 2025.10.31 · PMID 41334276 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag study">Sawka et al. · 1984</span><h3>수면박탈 상태의 운동 중 식도 온도 상승</h3></div><span class="evidence-unit">°C 변화</span></div>
+              <svg id="ev-sleep-temp" class="evidence-chart" role="img" aria-label="5명 남성 실험에서 수면박탈 조건 0.7도, 정상수면 대조 조건 0.5도 상승"></svg>
+              <p class="chart-caption">5명 남성의 교차 실험. 온도 상승 차이는 P=.08로 통계적으로 유의하다고 단정할 수 없음. 논문은 수면박탈 조건의 전신 발한율이 대조보다 27% 낮았다고 보고함(P&lt;.01).</p>
+              <a class="evidence-source" href="https://pubmed.ncbi.nlm.nih.gov/6696103/" target="_blank" rel="noopener noreferrer">American Journal of Physiology · 246(1), R72–R77 ↗</a>
+            </article>
+
+            <article class="card evidence-card">
+              <div class="evidence-card-title"><div><span class="evidence-tag study">Relf et al. · 2018</span><h3>수면박탈 후 온열질환 증상지수(HISI)</h3></div><span class="evidence-unit">점수</span></div>
+              <svg id="ev-hisi" class="evidence-chart" role="img" aria-label="여성 9명 실험에서 수면박탈 후 HISI 28 플러스마이너스 16, 대조 조건 20 플러스마이너스 16"></svg>
+              <p class="chart-caption">여성 9명의 39°C 실험에서 24시간 수면박탈 후 증상지수는 증가했지만 생리적 부담·체온·발한량은 유의한 차이가 없었음. 막대는 평균, 오차막대와 표기는 논문의 ±16 보고값임. 집단·실험 조건이 제한된 연구임.</p>
+              <a class="evidence-source" href="https://pubmed.ncbi.nlm.nih.gov/28337936/" target="_blank" rel="noopener noreferrer">Journal of Sports Sciences · 36(3), 348–355 · Epub 2017 ↗</a>
+            </article>
+          </div>
+        </div>
+
+        <div class="evidence-group">
+          <h3 class="evidence-group-title">추가 근거와 그래프 적용 범위</h3>
+          <div class="evidence-grid evidence-notes">
+            <article class="card evidence-note-card">
+              <span class="evidence-tag study">공학 모델</span>
+              <h3>Pandolf 군장 보행 대사량 방정식</h3>
+              <p class="equation">M = 1.5W + 2.0(W+L)(L/W)² + η(W+L)(1.5V² + 0.35VG)</p>
+              <p>체중(W), 외부 군장(L), 속도(V), 경사(G), 지형 계수(η)가 실제 훈련자료로 있어야 계산 가능함. 첨부 문서에는 경로별 입력 원자료가 없어 예시 결과 그래프를 만들지 않음.</p>
+              <a class="evidence-source" href="https://pubmed.ncbi.nlm.nih.gov/908672/" target="_blank" rel="noopener noreferrer">Pandolf, Givoni &amp; Goldman · Journal of Applied Physiology · 1977 ↗</a>
+            </article>
+            <article class="card evidence-note-card">
+              <span class="evidence-tag study">해석 주의</span>
+              <h3>DHF 센서의 0.05°C</h3>
+              <p>2024년 분석 논문의 0.05°C는 설계·센서 변수에 따른 이론적 불확도 하한임. 시제품을 실제 인체에서 검증한 정확도나 오차로 그래프에 넣지 않음.</p>
+              <a class="evidence-source" href="https://www.mdpi.com/1424-8220/24/6/1887" target="_blank" rel="noopener noreferrer">Żmigrodzki et al. · Sensors 24(6), 1887 · 2024 ↗</a>
+              <a class="evidence-source" href="https://pubmed.ncbi.nlm.nih.gov/28177299/" target="_blank" rel="noopener noreferrer">Feng et al. · DHF 착용형 기기 개발 · Physiological Measurement · 2017 ↗</a>
+            </article>
+            <article class="card evidence-note-card">
+              <span class="evidence-tag study">정책·리뷰 자료</span>
+              <h3>수면 제한·열 스트레스 복합 위험</h3>
+              <p>2026년 IMAJ 글은 군 인지 대비태세와 통제 방안을 논하는 리뷰·정책 제안 자료임. 새 실험의 성능 데이터로 사용하지 않음.</p>
+              <a class="evidence-source" href="https://www.ima.org.il/MedicineIMAJ/Article.aspx?aId=6796" target="_blank" rel="noopener noreferrer">Erez et al. · “Sleep Restriction and Heat Stress as Compounded Risks to Military Cognitive Readiness” · 2026 ↗</a>
+            </article>
+            <article class="card evidence-note-card">
+              <span class="evidence-tag official">공공데이터 후보</span>
+              <h3>위험지도·훈련 전 입력자료</h3>
+              <p>질병관리청 공개자료는 발생 장소·시간·직업별 집계 확인에 활용 가능함. 해당 파일데이터는 출처표시·상업적 이용금지(공공누리 제2유형)이므로 상용 서비스에 활용하기 전 별도 이용허락을 확인해야 함. 기상청 단기예보 API는 출처표시(제1유형)이며 격자별 기상 예보를 제공하지만 WBGT를 직접 산출하지 않음. 훈련 위치·시간 자료와 별도 WBGT 산출 절차가 필요함.</p>
+              <a class="evidence-source" href="https://www.data.go.kr/data/15122866/fileData.do" target="_blank" rel="noopener noreferrer">공공데이터포털 · 질병관리청 온열질환 감시체계 · ID 15122866 · 이용조건 ↗</a>
+              <a class="evidence-source" href="https://www.data.go.kr/data/15084084/openapi.do" target="_blank" rel="noopener noreferrer">공공데이터포털 · 기상청 단기예보 조회서비스 · 이용조건 ↗</a>
+            </article>
+            <article class="card evidence-note-card">
+              <span class="evidence-tag official">산업안전 확장 근거</span>
+              <h3>고위험 사업장 집중 점검</h3>
+              <p>고용노동부는 2026년 8월 폭염 취약·밀폐공간 고위험 사업장 1,000개소를 집중 점검한다고 발표함. 이는 행정 점검 대상 수이지 사고 발생 건수, 구매 희망 사업장 수, 시장 규모가 아님. 단일 점검 목표만으로 추세 그래프나 MED-CORE 수요를 산출하지 않음.</p>
+              <a class="evidence-source" href="https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19707" target="_blank" rel="noopener noreferrer">고용노동부 · 폭염·밀폐공간 고위험사업장 1,000개소 집중점검 · 2026.07.28 ↗</a>
+            </article>
+            <article class="card evidence-note-card">
+              <span class="evidence-tag audit">사건 보도</span>
+              <h3>현장 맥락 자료</h3>
+              <p>훈련병 사망자료와 해병대 온열질환 보도는 서로 다른 사건 근거임. 국무조정실 자료는 훈련병 사망사고 관련 보도설명으로, 열사병을 사인으로 확정하는 자료가 아님. 2026년 해병대 보도는 가족 진술을 포함하므로 보도 내용과 공식 확정 사실을 구별해야 함. 두 사례를 전국 발생률이나 제품 효능의 수치 근거로 확대하지 않음.</p>
+              <a class="evidence-source" href="https://www.opm.go.kr/opm/news/press2.do?articleNo=156972&amp;attachNo=142760&amp;mode=download" target="_blank" rel="noopener noreferrer">국무조정실 · 훈련병 사망사고 보도설명자료 · 2024.05.29 ↗</a>
+              <a class="evidence-source" href="https://m.newsis.com/view/NISX20260810_0003743340" target="_blank" rel="noopener noreferrer">뉴시스 · 해병대 1사단 구보 중 온열질환 보도 · 2026.08.10 ↗</a>
+            </article>
+          </div>
+        </div>
+
+        <p class="evidence-boundary"><b>검증 전 제품 주장</b> ‘위험 도달 20분 전 예측’, 개인별 기준선 정확도, 패치 심부체온 오차, 현장 후송시간 단축은 MED-CORE 실측 검증자료가 제공되지 않아 성과 그래프에 넣지 않았습니다. 현재 파이프라인 화면의 장병·센서·위험지도 값은 시연용 가상 데이터입니다.</p>
+      </div>
+    </section>
+
     <section class="band alt" id="value">
       <div class="wrap">
         <div class="head">
@@ -228,5 +414,6 @@
   </footer>
 
   <script type="module" src="src/app.js"></script>
+  <script type="module" src="src/evidence.js"></script>
 </body>
 </html>
