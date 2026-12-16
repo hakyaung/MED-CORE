@@ -1,10 +1,16 @@
-// 로컬 미리보기용 정적 서버. 의존성 없이 Node.js만으로 실행합니다.
-import { createReadStream, statSync } from "node:fs";
+// 로컬 미리보기 서버. 정적 파일과 /api/agent 를 Vercel과 같은 방식으로 제공합니다.
+import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+for (const name of [".env.local", ".env"]) {
+  const file = resolve(root, name);
+  if (existsSync(file) && typeof process.loadEnvFile === "function") process.loadEnvFile(file);
+}
+const { GET, POST } = await import("../api/agent.js");
+
 const port = Number(process.env.PORT || 4173);
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -17,13 +23,30 @@ const types = {
   ".md": "text/markdown; charset=utf-8",
 };
 
-createServer((req, res) => {
+async function api(req, res) {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const request = new Request(`http://${req.headers.host}${req.url}`, {
+    method: req.method,
+    headers: req.headers,
+    body: req.method === "POST" ? Buffer.concat(chunks) : undefined,
+  });
+  const handler = req.method === "POST" ? POST : req.method === "GET" ? GET : null;
+  const response = handler ? await handler(request) : new Response("Method not allowed", { status: 405 });
+  res.writeHead(response.status, Object.fromEntries(response.headers));
+  res.end(Buffer.from(await response.arrayBuffer()));
+}
+
+createServer(async (req, res) => {
   let path;
   try {
     path = decodeURIComponent(new URL(req.url || "/", "http://localhost").pathname);
   } catch {
     return res.writeHead(400).end("Bad request");
   }
+  if (path === "/api/agent") return api(req, res).catch(() => res.writeHead(500).end("Server error"));
+  if (path.startsWith("/api/") || path.split("/").some(p => p.startsWith("."))) return res.writeHead(404).end("Not found");
+
   let file = resolve(root, "." + path);
   if (file !== root && !file.startsWith(root + sep)) return res.writeHead(403).end("Forbidden");
   try {

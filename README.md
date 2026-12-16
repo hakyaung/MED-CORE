@@ -4,6 +4,8 @@
 
 화면의 인원·생체값·보고는 모두 가상 예시이며, 실제 측정·송신·진단은 하지 않습니다.
 
+운용 목표는 온프레미스 모델이지만, 지금 MVP는 시간 제약으로 AI 에이전트 부분에 **OpenAI API**를 씁니다. 같은 호출 형식이라 서버 주소만 바꾸면 온프레미스 모델로 교체됩니다.
+
 ## 파이프라인 구조
 
 ```
@@ -23,27 +25,41 @@
 - `src/pipeline/index.js`의 `runPipeline()`이 세 단계를 순서대로 돌리고, 갱신된 위험 지도로 다음 훈련의 1단계를 다시 계산합니다.
 - `src/data/sample-unit.js`는 가상 소대 8명, 행군 계획, 예보, 지난 위험 지도와 모의 센서값을 담습니다.
 - `src/app.js`는 결과를 그리기만 합니다. 계산 로직은 파이프라인 모듈에만 둡니다.
+- `api/agent.js`(Vercel 함수)와 `api/_lib/agent.js`가 AI 에이전트입니다. 파이프라인이 계산한 값을 받아 **1단계 훈련 전 브리핑**과 **3단계 SBAR 정리**를 만듭니다. 키는 서버에만 있고 브라우저로 내려가지 않습니다.
 - 근무표와 훈련일정은 피로도 가중치와 경고 기준 보정용 **입력**으로만 씁니다. 근무 편성 기능은 범위 밖입니다.
 
 자세한 설계는 [docs/pipeline.md](docs/pipeline.md), 발표 대본은 [docs/pitch.md](docs/pitch.md)에 있습니다.
 
 ## 로컬 실행
 
-Node.js 20 이상, 설치할 패키지 없음.
+Node.js 22 이상, 설치할 패키지 없음.
 
 ```bash
-npm run dev    # http://127.0.0.1:4173
-npm test       # 단계별 파이프라인 테스트
+npm run setup:ai   # OpenAI API 키 입력(화면에 표시 안 됨) → .env.local, 원하면 Vercel에도 저장
+npm run dev        # http://127.0.0.1:4173 (정적 화면 + /api/agent)
+npm test           # 파이프라인과 AI 에이전트 테스트(실제 API는 부르지 않음)
 ```
+
+키가 없어도 화면은 모두 동작하고, AI 버튼만 "키 미설정"으로 안내합니다.
 
 포트를 바꾸려면 `PORT=5000 npm run dev`.
 
 ## Vercel 배포
 
-빌드 단계가 없는 정적 사이트입니다. 저장소 루트의 `index.html`이 첫 화면입니다.
+빌드 단계가 없는 정적 사이트와 함수 하나(`api/agent.js`)입니다. 저장소 루트의 `index.html`이 첫 화면입니다.
 
 1. Vercel에서 **Add New → Project**로 `hakyaung/MED-CORE` 저장소를 가져옵니다.
 2. Framework Preset은 **Other**, Build Command와 Output Directory는 비워 둡니다.
 3. 이후 `main`에 푸시할 때마다 자동으로 다시 배포됩니다.
 
-`vercel.json`에 보안 헤더(CSP 등)가 들어 있고, 외부 스크립트·폰트·API를 쓰지 않습니다. 비밀키나 환경변수는 필요 없습니다.
+`vercel.json`에 보안 헤더(CSP 등)가 들어 있고, 브라우저는 외부 스크립트·폰트·API를 쓰지 않습니다.
+
+### 환경변수
+
+| 이름 | 설명 |
+| --- | --- |
+| `OPENAI_API_KEY` | OpenAI API 키. `npm run setup:ai`가 Vercel production에 Secret으로 넣습니다 |
+| `OPENAI_MODEL` | 사용할 모델. setup이 계정에서 쓸 수 있는 저가 모델을 제안합니다 |
+| `OPENAI_BASE_URL` | 선택. 온프레미스 모델 서버 주소(예: `http://10.0.0.5:8000/v1`). 비우면 OpenAI API |
+
+환경변수를 바꾼 뒤에는 다시 배포해야 적용됩니다. 공개 주소이므로 OpenAI 대시보드에서 프로젝트 사용 한도를 걸어 두세요. 서버는 같은 곳에서 10분에 20회까지만 받습니다.

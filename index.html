@@ -33,7 +33,7 @@
                 <b>사전 예방·기준선</b>
                 <dl>
                   <dt>입력</dt><dd>입대 초기 생체 기준선, 과거 위험 이력, 3주 전 확정 훈련계획, 기상 예보, 야간·새벽 근무표</dd>
-                  <dt>AI</dt><dd>개인 정상 범위 설정, 누적 피로자 경고 기준 하향</dd>
+                  <dt>AI</dt><dd>개인 정상 범위 설정, 누적 피로자 경고 기준 하향, 에이전트 위험 브리핑</dd>
                   <dt>출력</dt><dd>훈련 전 고위험 인원·시간대</dd>
                 </dl>
               </a>
@@ -55,7 +55,7 @@
                 <b>논스톱 보고·환류</b>
                 <dl>
                   <dt>입력</dt><dd>생체 그래프, 현장 처치 내역, 위치·시각·훈련 종류</dd>
-                  <dt>AI</dt><dd>SBAR 자동 정형화, 위험 지도 집계</dd>
+                  <dt>AI</dt><dd>에이전트가 SBAR 정형화, 위험 지도 집계</dd>
                   <dt>출력</dt><dd>지통실·의무대 동시 전송, 차기 훈련 지침</dd>
                 </dl>
               </a>
@@ -92,6 +92,16 @@
             <p class="note">기준값은 시연용 예시입니다. 실제 기준은 의무 인력이 정합니다.</p>
           </article>
         </div>
+        <article class="card ai-box">
+          <div class="ai-row">
+            <div>
+              <h3>AI 에이전트 · 훈련 전 브리핑</h3>
+              <p class="meta">위 계산 결과만 넘겨 소대장용 브리핑으로 정리합니다</p>
+            </div>
+            <button class="btn dark" id="briefBtn" type="button">AI 브리핑 만들기</button>
+          </div>
+          <div class="ai-out" id="briefOut" aria-live="polite"></div>
+        </article>
       </div>
     </section>
 
@@ -140,7 +150,11 @@
             <h3>SBAR 보고 초안</h3>
             <p class="meta" id="sbarMeta"></p>
             <dl class="sbar" id="sbar"></dl>
-            <button class="btn dark" id="sendBtn" type="button">지통실·의무대 동시 전송 (모의)</button>
+            <div class="btn-row">
+              <button class="btn" id="sbarAiBtn" type="button">AI로 SBAR 정리</button>
+              <button class="btn dark" id="sendBtn" type="button">지통실·의무대 동시 전송 (모의)</button>
+            </div>
+            <p class="note" id="sbarAiNote" aria-live="polite"></p>
             <ul class="sent" id="sent" aria-live="polite"></ul>
           </article>
           <article class="card">
@@ -185,12 +199,12 @@
 
     <section class="band alt" id="rules">
       <div class="wrap">
-        <div class="head"><h2>운영 원칙</h2></div>
+        <div class="head"><h2>운영 원칙</h2><p class="ai-state" id="aiState">AI 연결 상태 확인 중</p></div>
         <ul class="rules">
-          <li>모든 처리는 부대 폐쇄망의 온프레미스 서버와 엣지 단말 안에서 끝나는 구조로 설계합니다.</li>
+          <li>운용 목표는 부대 폐쇄망 안의 온프레미스 모델과 엣지 단말입니다. 지금 MVP는 시간 제약으로 OpenAI API를 쓰며, 같은 호출 형식이라 서버 주소만 바꾸면 온프레미스 모델로 교체됩니다.</li>
           <li>AI는 추세 추정과 문서 정리를 돕고, 진단과 처치·후송 결정은 권한 있는 의무 인력과 지휘관이 합니다.</li>
           <li>근무표·훈련일정은 피로도와 경고 기준 보정용 입력입니다. 인사·행정 자동화는 범위에 넣지 않습니다.</li>
-          <li>이 화면의 인원·생체값·보고는 모두 가상 예시이며, 실제 측정·송신·진단을 하지 않습니다.</li>
+          <li>이 화면의 인원·생체값·보고는 모두 가상 예시입니다. AI 버튼을 누를 때만 이 가상 데이터가 서버를 거쳐 OpenAI API로 전송되며, 실제 장병 데이터는 외부 API로 보내지 않습니다.</li>
         </ul>
       </div>
     </section>

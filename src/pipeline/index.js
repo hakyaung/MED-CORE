@@ -1,5 +1,5 @@
 // 파이프라인 진입점: 1단계(훈련 전) → 2단계(훈련 중) → 3단계(보고·환류) → 다음 훈련의 1단계
-// 모든 계산은 브라우저 안에서 끝나며 외부로 보내는 값이 없습니다.
+// 규칙 기반 계산은 모두 브라우저 안에서 끝납니다. AI 에이전트(api/agent.js)는 이 결과를 받아 문장으로 정리하는 보조 단계입니다.
 
 import { prepareTraining } from "./stage1-pretraining.js";
 import { detectEvents, monitor } from "./stage2-edge.js";
@@ -26,6 +26,8 @@ export function runPipeline({ soldiers, plan, forecast, riskMap, streams, minute
     prepared,
     live,
     events,
+    focus: focus || null,
+    person: person || null,
     sbar,
     sent: sbar ? dispatch(sbar) : [],
     riskMap: riskMapAfter,

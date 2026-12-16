@@ -1,12 +1,13 @@
 // 화면: 파이프라인 결과를 그리기만 합니다. 계산은 모두 src/pipeline 에 있습니다.
 import { areas, forecast, pastRiskMap, sensorStream, soldiers, trainingPlan as plan } from "./data/sample-unit.js";
 import { clock, hourAt, runPipeline, segmentAt, wbgtAt } from "./pipeline/index.js";
+import { agentStatus, askAgent } from "./agent-client.js";
 
 {
   const $ = id => document.getElementById(id);
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const streams = Object.fromEntries(soldiers.map(s => [s.id, sensorStream(s)]));
-  const state = { minute: 255, picked: null, actions: {}, sent: null, timer: null };
+  const state = { minute: 255, picked: null, actions: {}, sent: null, timer: null, aiSbar: null };
   const run = () => runPipeline({ soldiers, plan, forecast, riskMap: pastRiskMap, streams, minute: state.minute, actions: state.actions });
 
   // 1단계: 훈련 전 화면은 입력이 바뀌지 않으므로 한 번만 그립니다.
@@ -94,13 +95,23 @@ import { clock, hourAt, runPipeline, segmentAt, wbgtAt } from "./pipeline/index.
     const sb = r.sbar;
     if (!sb) {
       $("sbarMeta").textContent = "경고 이상 상황이 아직 없습니다";
+      $("sbar").classList.remove("ai");
+      $("sbarAiNote").textContent = "";
       $("sbar").innerHTML = `<p class="empty">경고가 뜨면 생체 추세와 처치 내역으로 SBAR 초안이 자동으로 채워집니다. 시각을 13시 이후로 옮겨 보세요.</p>`;
     } else {
-      $("sbarMeta").textContent = `${sb.id} · ${sb.time} 기준 자동 작성 · 보내기 전 확인`;
-      const rows = [["S", "상황", sb.S], ["B", "배경", sb.B], ["A", "평가", sb.A], ["R", "요청", sb.R]];
+      const ai = state.aiSbar && state.aiSbar.key === sbarKey(r) ? state.aiSbar : null;
+      const src = ai ? ai.result : sb;
+      $("sbarMeta").textContent = ai
+        ? `${sb.id} · ${sb.time} 기준 · AI 에이전트 정리(${ai.model}) · 보내기 전 확인`
+        : `${sb.id} · ${sb.time} 기준 규칙 템플릿 자동 작성 · 보내기 전 확인`;
+      const rows = [["S", "상황", src.S], ["B", "배경", src.B], ["A", "평가", src.A], ["R", "요청", src.R]];
+      $("sbar").classList.toggle("ai", Boolean(ai));
       $("sbar").innerHTML = rows.map(([k, label, text]) => `<dt>${k}<small>${label}</small></dt><dd>${esc(text)}</dd>`).join("");
+      if (ai) $("sbarAiNote").textContent = "AI 정리본입니다. 수치와 처치 내역을 확인한 뒤 보내세요.";
+      else if (state.aiSbar) $("sbarAiNote").textContent = "시각이나 처치 기록이 바뀌어 규칙 템플릿으로 돌아왔습니다. 필요하면 AI로 다시 정리하세요.";
     }
     $("sendBtn").disabled = !sb;
+    $("sbarAiBtn").disabled = !sb;
     const sent = state.sent && sb && state.sent.id === sb.id ? state.sent.rows : [];
     $("sent").innerHTML = sent.map(s => `<li>모의 전송 완료 · ${esc(s.at)} · ${esc(s.to)} (${esc(s.purpose)})</li>`).join("") +
       (sent.length ? `<li>두 곳이 같은 시각에 같은 보고를 받았습니다. 실제 통신은 하지 않았습니다.</li>` : "");
@@ -119,6 +130,46 @@ import { clock, hourAt, runPipeline, segmentAt, wbgtAt } from "./pipeline/index.
     $("feedback").textContent = after.score > before.score
       ? `환류: 다음 훈련의 1단계에서 '${before.name}' 위험 점수가 ${before.score} → ${after.score}로 올라 경고 기준이 더 일찍 작동합니다.`
       : `환류: 이번 훈련의 경고가 쌓이면 다음 훈련의 1단계 위험 점수에 반영됩니다.`;
+  }
+
+  const sbarKey = r => `${r.sbar.id}|${r.sbar.time}|${(state.actions[r.sbar.id] || []).join(",")}`;
+
+  // AI 에이전트에 넘길 값: 파이프라인이 계산한 구조화 데이터만 보냅니다.
+  function briefingPayload(prepared) {
+    return {
+      plan: { title: plan.title, confirmed: plan.confirmed, area: plan.area, ruckKg: plan.ruckKg },
+      windows: prepared.windows.map(w => ({ name: w.name, time: `${clock(plan, w.from)}–${clock(plan, w.to)}`, wbgt: w.wbgt, risk: w.level, pastWarnings: w.weight > 1 })),
+      people: prepared.people.map(p => ({
+        id: p.id, fatigue: p.fatigue, coreLimit: p.coreLimit, hrLimit: p.hrLimit, limitLowered: p.level > 0, risk: p.risk.label,
+        nightShifts7d: p.duty.nightShifts, consecutiveDawn: p.duty.consecutiveDawn, pastHeatEvents: p.history.heatEvents,
+      })),
+    };
+  }
+
+  function sbarPayload(r) {
+    const e = r.focus, p = r.person, seg = segmentAt(plan, e.minute);
+    return {
+      event: { id: e.id, time: clock(plan, e.minute), level: e.level, coreC: e.core, heartRate: e.hr, minutesToLimit: e.minutes, personalLimitC: e.limit, rise30minC: Math.round(e.slope * 300) / 10 },
+      training: { title: plan.title, area: plan.area, ruckKg: plan.ruckKg, segment: seg.name, wbgtC: wbgtAt(forecast, hourAt(plan, e.minute)) },
+      person: { baselineCoreC: p.baseline.core, fatigue: p.fatigue, limitLowered: p.level > 0, nightShifts7d: p.duty.nightShifts, consecutiveDawn: p.duty.consecutiveDawn, pastHeatEvents: p.history.heatEvents },
+      actionsTaken: state.actions[e.id] || [],
+      recipients: ["지통실(후송·통제 판단)", "의무대(수용 준비)"],
+      template: { S: r.sbar.S, B: r.sbar.B, A: r.sbar.A, R: r.sbar.R },
+    };
+  }
+
+  async function busy(btn, label, job) {
+    const text = btn.textContent;
+    btn.setAttribute("aria-busy", "true");
+    btn.disabled = true;
+    btn.textContent = label;
+    try {
+      await job();
+    } finally {
+      btn.removeAttribute("aria-busy");
+      btn.disabled = false;
+      btn.textContent = text;
+    }
   }
 
   function update() {
@@ -167,6 +218,34 @@ import { clock, hourAt, runPipeline, segmentAt, wbgtAt } from "./pipeline/index.
     const r = run();
     if (r.sbar) state.sent = { id: r.sbar.id, rows: r.sent };
     drawStage3(r);
+  });
+  $("briefBtn").addEventListener("click", () => busy($("briefBtn"), "AI 작성 중…", async () => {
+    const out = $("briefOut");
+    try {
+      const data = await askAgent("briefing", briefingPayload(run().prepared));
+      out.innerHTML = `<span class="ai-tag">AI 에이전트 · ${esc(data.model)}</span><p>${esc(data.result.summary)}</p><ul>${data.result.points.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
+    } catch (err) {
+      out.innerHTML = `<p class="err">${esc(err.message)}</p><p>위 규칙 기반 계산 결과는 AI 없이도 그대로 쓸 수 있습니다.</p>`;
+    }
+  }));
+  $("sbarAiBtn").addEventListener("click", () => busy($("sbarAiBtn"), "AI 정리 중…", async () => {
+    const r = run();
+    if (!r.sbar) return;
+    $("sbarAiNote").textContent = "";
+    try {
+      const data = await askAgent("sbar", sbarPayload(r));
+      state.aiSbar = { key: sbarKey(r), result: data.result, model: data.model };
+    } catch (err) {
+      $("sbarAiNote").textContent = `${err.message} 규칙 템플릿 보고서는 그대로 쓸 수 있습니다.`;
+    }
+    drawStage3(run());
+  }));
+  agentStatus().then(s => {
+    const el = $("aiState");
+    el.classList.toggle("on", Boolean(s.ready));
+    el.textContent = s.ready
+      ? `AI 연결됨 · ${s.provider} · 모델 ${s.model}`
+      : s.offline ? "AI 서버 없음 · 규칙 기반 계산만 동작" : "AI 키 미설정 · 규칙 기반 계산만 동작";
   });
   new ResizeObserver(() => drawStage2(run())).observe($("chart"));
 

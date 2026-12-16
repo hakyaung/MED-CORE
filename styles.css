@@ -204,3 +204,18 @@ tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* AI 에이전트 */
+.ai-box { margin-top: 20px; }
+.ai-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.ai-out:not(:empty) { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: var(--accent-soft); }
+.ai-out p { margin: 0; }
+.ai-out ul { margin: 10px 0 0; padding-left: 20px; }
+.ai-out li + li { margin-top: 4px; }
+.ai-out .err { color: var(--danger); }
+.ai-tag { display: inline-block; margin-bottom: 6px; padding: 1px 10px; border-radius: 999px; background: var(--ink); color: #fffaf3; font-size: 12px; font-weight: 700; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn[aria-busy="true"] { opacity: .6; cursor: progress; }
+.sbar.ai dt { background: var(--ink); color: #fffaf3; }
+.ai-state { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 14px; }
+.ai-state.on { background: var(--ok-soft); color: var(--ok); }

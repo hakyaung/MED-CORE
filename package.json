@@ -1,13 +1,14 @@
 {
   "name": "med-core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "node scripts/serve.mjs",
+    "setup:ai": "node scripts/setup-ai.mjs",
     "test": "node --test"
   }
 }
