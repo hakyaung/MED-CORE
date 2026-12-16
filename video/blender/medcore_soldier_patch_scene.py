@@ -1,0 +1,1029 @@
+"""Build a detailed MED-CORE upper-arm wearable MVP concept in Blender.
+
+Run from this folder with Blender 5.x:
+  blender -b --python medcore_soldier_patch_scene.py
+
+The model follows the upper-inner-arm patch sketch in docs. It is an
+illustrative prototype concept, not a medical device or validated product.
+"""
+
+import math
+import os
+import shutil
+import bpy
+from mathutils import Matrix, Vector
+
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+OUT_BLEND = os.path.join(ROOT, "med-core-upper-arm-mvp.blend")
+OUT_HERO = os.path.join(ROOT, "med-core-upper-arm-mvp.png")
+OUT_DETAIL = os.path.join(ROOT, "med-core-patch-exploded-detail.png")
+OUT_WEARER = os.path.join(ROOT, "med-core-wearer-patch-closeup.png")
+SOLDIER_GLB = os.path.join(ROOT, "assets", "army-soldier-desert-camouflage.glb")
+WEB_ASSET_DIR = os.path.abspath(os.path.join(ROOT, "..", "..", "model-assets"))
+
+
+def mat(name, color, rough=0.62, metal=0.0, emission=0.0):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.use_nodes = True
+    p = m.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value = (*color, 1)
+    p.inputs["Roughness"].default_value = rough
+    p.inputs["Metallic"].default_value = metal
+    if emission:
+        p.inputs["Emission Color"].default_value = (*color, 1)
+        p.inputs["Emission Strength"].default_value = emission
+    return m
+
+
+def camo_mat(name):
+    m = mat(name, (0.20, 0.25, 0.18), rough=0.88)
+    n = m.node_tree.nodes
+    links = m.node_tree.links
+    p = n.get("Principled BSDF")
+    noise = n.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 2.4
+    noise.inputs["Detail"].default_value = 1.0
+    noise.inputs["Roughness"].default_value = 0.72
+    ramp = n.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.22
+    ramp.color_ramp.elements[0].color = (0.035, 0.055, 0.038, 1)
+    ramp.color_ramp.elements[1].position = 0.79
+    ramp.color_ramp.elements[1].color = (0.22, 0.21, 0.14, 1)
+    middle = ramp.color_ramp.elements.new(0.51)
+    middle.color = (0.095, 0.13, 0.085, 1)
+    links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], p.inputs["Base Color"])
+    return m
+
+
+def use_mat(obj, m):
+    obj.data.materials.append(m)
+    return obj
+
+
+def smooth(obj):
+    if obj.type == "MESH":
+        for poly in obj.data.polygons:
+            poly.use_smooth = True
+    return obj
+
+
+def uv(name, loc, scale, m, seg=40, rings=28):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, location=loc)
+    o = bpy.context.object
+    o.name = name
+    o.scale = scale
+    use_mat(o, m)
+    smooth(o)
+    return o
+
+
+def box(name, loc, dims, m, bevel=0.025, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.object
+    o.name = name
+    o.dimensions = dims
+    o.rotation_euler = rot
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if bevel:
+        b = o.modifiers.new("Rounded textile/product edges", "BEVEL")
+        b.width = bevel
+        b.segments = 4
+        o.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
+    use_mat(o, m)
+    return o
+
+
+def rod(name, a, b, r1, r2, m, vertices=32):
+    a, b = Vector(a), Vector(b)
+    v = b - a
+    bpy.ops.mesh.primitive_cone_add(vertices=vertices, radius1=r1, radius2=r2,
+                                     depth=v.length, location=(a + b) / 2)
+    o = bpy.context.object
+    o.name = name
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = v.to_track_quat("Z", "Y")
+    use_mat(o, m)
+    smooth(o)
+    return o
+
+
+def tube(name, pts, m, width=0.008, cyclic=False):
+    c = bpy.data.curves.new(name, "CURVE")
+    c.dimensions = "3D"
+    c.resolution_u = 16
+    c.bevel_depth = width
+    c.bevel_resolution = 4
+    s = c.splines.new("POLY")
+    s.points.add(len(pts) - 1)
+    for p, xyz in zip(s.points, pts):
+        p.co = (*xyz, 1)
+    s.use_cyclic_u = cyclic
+    o = bpy.data.objects.new(name, c)
+    bpy.context.collection.objects.link(o)
+    use_mat(o, m)
+    return o
+
+
+def torus(name, loc, major, minor, m, axis=None, scale=(1, 1, 1)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor,
+                                     major_segments=48, minor_segments=12, location=loc)
+    o = bpy.context.object
+    o.name = name
+    if axis is not None:
+        o.rotation_mode = "QUATERNION"
+        o.rotation_quaternion = Vector(axis).to_track_quat("Z", "Y")
+    o.scale = scale
+    use_mat(o, m)
+    smooth(o)
+    return o
+
+
+def profile_mesh(name, cx, cy, profiles, m, segments=48, subdiv=2):
+    """Smooth human/clothing surface from (z, width, depth, y-offset) rings."""
+    verts = []
+    faces = []
+    for z, rx, ry, dy in profiles:
+        for i in range(segments):
+            a = 2 * math.pi * i / segments
+            verts.append((cx + rx * math.cos(a), cy + dy + ry * math.sin(a), z))
+    for j in range(len(profiles) - 1):
+        for i in range(segments):
+            a = j * segments + i
+            b = j * segments + (i + 1) % segments
+            faces.append((a, b, b + segments, a + segments))
+    faces.append(tuple(range(segments - 1, -1, -1)))
+    faces.append(tuple((len(profiles) - 1) * segments + i for i in range(segments)))
+    mesh = bpy.data.meshes.new(name + " mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(m)
+    mesh.update()
+    o = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(o)
+    smooth(o)
+    if subdiv:
+        mod = o.modifiers.new("Tailored smooth profile", "SUBSURF")
+        mod.levels = subdiv
+        mod.render_levels = subdiv
+    return o
+
+
+def disk(name, loc, radius, depth, m, rot=(math.pi / 2, 0, 0)):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=radius, depth=depth,
+                                        location=loc, rotation=rot)
+    o = bpy.context.object
+    o.name = name
+    use_mat(o, m)
+    smooth(o)
+    return o
+
+
+def load_fonts():
+    regular_path = r"C:\Windows\Fonts\malgun.ttf"
+    bold_path = r"C:\Windows\Fonts\malgunbd.ttf"
+    fonts = {"regular": None, "bold": None}
+    for key, path in (("regular", regular_path), ("bold", bold_path)):
+        if os.path.exists(path):
+            try:
+                fonts[key] = bpy.data.fonts.load(path, check_existing=True)
+            except Exception:
+                pass
+    return fonts
+
+
+FONTS = {"regular": None, "bold": None}
+
+
+def has_hangul(s):
+    return any("가" <= ch <= "힣" for ch in s)
+
+
+def est_width(s, size):
+    """Rough rendered width of a label (Malgun Gothic), for card and callout layout."""
+    return sum(size * (0.96 if has_hangul(ch) else 0.58 if ch != " " else 0.3) for ch in s)
+
+
+def flat_mat(name, color, strength=1.0):
+    """Unlit emission material for captions, cards and callout lines."""
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (*color, 1)
+    em.inputs["Strength"].default_value = strength
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    return m
+
+
+def text3d(name, body, loc, size, m, rot=(math.pi / 2, 0, 0), bold=False,
+           align_x="LEFT", align_y="BOTTOM_BASELINE"):
+    data = bpy.data.curves.new(name, "FONT")
+    data.body = body
+    data.size = size
+    data.extrude = 0.0006
+    # Hangul keeps natural spacing; only Latin caption lines get light tracking.
+    data.space_character = 1.0 if has_hangul(body) else 1.06
+    data.align_x = align_x
+    data.align_y = align_y
+    chosen = FONTS["bold" if bold else "regular"]
+    if chosen:
+        data.font = chosen
+    o = bpy.data.objects.new(name, data)
+    bpy.context.collection.objects.link(o)
+    o.location = loc
+    o.rotation_euler = rot
+    use_mat(o, m)
+    return o
+
+
+def camera(name, loc, target, scale):
+    bpy.ops.object.camera_add(location=loc)
+    c = bpy.context.object
+    c.name = name
+    c.rotation_euler = (Vector(target) - c.location).to_track_quat("-Z", "Y").to_euler()
+    c.data.type = "ORTHO"
+    c.data.ortho_scale = scale
+    c.data.lens = 52
+    c.data.clip_end = 200
+    return c
+
+
+def area(name, loc, target, power, size):
+    bpy.ops.object.light_add(type="AREA", location=loc)
+    o = bpy.context.object
+    o.name = name
+    o.data.energy = power
+    o.data.shape = "DISK"
+    o.data.size = size
+    o.rotation_euler = (Vector(target) - o.location).to_track_quat("-Z", "Y").to_euler()
+    return o
+
+
+def overlay(cam, name, text, x, y, size, m, bold=False, depth=2.0,
+            align_x="LEFT", align_y="BOTTOM_BASELINE"):
+    loc = cam.matrix_world @ Vector((x, y, -depth))
+    obj = text3d(name, text, loc, size, m, rot=cam.rotation_euler, bold=bold,
+                 align_x=align_x, align_y=align_y)
+    obj["camera_overlay"] = True
+    return obj
+
+
+def overlay_path(cam, name, pts, m, width=.0025, depth=1.98):
+    """Callout line drawn in camera space (always in front of the model)."""
+    world = [tuple(cam.matrix_world @ Vector((p[0], p[1], -depth))) for p in pts]
+    o = tube(name, world, m, width)
+    o["camera_overlay"] = True
+    return o
+
+
+def overlay_line(cam, name, a, b, m, width=.0025, depth=1.98):
+    return overlay_path(cam, name, [a, b], m, width, depth)
+
+
+def overlay_dot(cam, name, x, y, r, m, depth=1.98):
+    loc = cam.matrix_world @ Vector((x, y, -depth))
+    bpy.ops.mesh.primitive_circle_add(vertices=32, radius=r, fill_type="NGON",
+                                      location=loc, rotation=cam.rotation_euler)
+    o = bpy.context.object
+    o.name = name
+    use_mat(o, m)
+    o["camera_overlay"] = True
+    return o
+
+
+def overlay_card(cam, name, x, y, w, h, m, depth=2.01):
+    """Rounded caption card; (x, y) is its top-left corner in camera space."""
+    loc = cam.matrix_world @ Vector((x + w / 2, y - h / 2, -depth))
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=cam.rotation_euler)
+    o = bpy.context.object
+    o.name = name
+    o.scale = (w, h, 1)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    b = o.modifiers.new("Rounded card corners", "BEVEL")
+    b.affect = "VERTICES"
+    b.width = min(w, h) * 0.22
+    b.segments = 6
+    use_mat(o, m)
+    o["camera_overlay"] = True
+    return o
+
+
+def cam_xy(cam, world_point):
+    """World point -> (x, y) in an orthographic camera's view plane."""
+    p = cam.matrix_world.inverted() @ Vector(world_point)
+    return p.x, p.y
+
+
+def spread(ys, gap):
+    """Push label rows apart so that neighbours are at least `gap` apart."""
+    order = sorted(range(len(ys)), key=lambda i: -ys[i])
+    out = list(ys)
+    for a, b in zip(order, order[1:]):
+        if out[a] - out[b] < gap:
+            out[b] = out[a] - gap
+    return out
+
+
+def callouts(cam, items, x_left, x_right, size, m_text, m_line, depth=1.98, gap=None,
+             dot=.009, width=.0025, bold_keys=()):
+    """Labels on two columns with leader lines that end exactly on their parts.
+
+    items: list of (key, label, world_anchor, side) with side 'L' or 'R'.
+    """
+    made = []
+    gap = gap or size * 2.4
+    for side in ("L", "R"):
+        rows = [it for it in items if it[3] == side]
+        if not rows:
+            continue
+        anchors = [cam_xy(cam, it[2]) for it in rows]
+        ys = spread([a[1] for a in anchors], gap)
+        for (key, label, _, _), (ax, ay), ly in zip(rows, anchors, ys):
+            col = x_left if side == "L" else x_right
+            end = col + (.03 if side == "L" else -.03)
+            pts = [(ax, ay)]
+            if abs(ly - ay) > 1e-4:
+                elbow = end + (.06 if side == "L" else -.06)
+                pts.append((elbow, ly))
+            pts.append((end, ly))
+            made.append(overlay_path(cam, f"Callout line · {key}", pts, m_line, width, depth))
+            made.append(overlay_dot(cam, f"Callout dot · {key}", ax, ay, dot, m_line, depth - .001))
+            made.append(overlay(cam, f"Callout · {key}", label, col, ly, size, m_text,
+                                key in bold_keys, depth,
+                                align_x="RIGHT" if side == "L" else "LEFT", align_y="CENTER"))
+    return made
+
+
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for m in list(bpy.data.materials):
+        bpy.data.materials.remove(m)
+    s = bpy.context.scene
+    s.render.engine = "CYCLES"
+    s.cycles.device = "CPU"
+    s.cycles.samples = 20
+    s.cycles.use_denoising = True
+    s.render.resolution_x = 1800
+    s.render.resolution_y = 1012
+    s.render.resolution_percentage = 100
+    s.render.image_settings.file_format = "PNG"
+    s.render.image_settings.color_mode = "RGBA"
+    s.render.image_settings.compression = 18
+    s.render.film_transparent = False
+    s.view_settings.view_transform = "AgX"
+    s.view_settings.look = "AgX - Medium High Contrast"
+    s.world = bpy.data.worlds.new("MED-CORE warm studio") if not bpy.data.worlds else bpy.data.worlds[0]
+    s.world.use_nodes = True
+    bg = s.world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (0.79, 0.74, 0.66, 1)
+    bg.inputs["Strength"].default_value = 0.22
+    s.render.resolution_percentage = 100
+
+
+def build_soldier(mats, cx=-1.78):
+    skin, camo, olive, web, black, boot, brass, ivory = (mats[k] for k in
+        ("skin", "camo", "olive", "web", "black", "boot", "brass", "ivory"))
+    # Tailored field uniform torso, proportioned to a 1.78 m adult figure.
+    profile_mesh("Field shirt · fitted torso", cx, 0,
+        [(0.73,.23,.135,0),(0.79,.26,.15,0),(0.88,.24,.145,0),
+         (1.00,.205,.125,0),(1.12,.23,.135,0),(1.27,.27,.15,0),
+         (1.39,.34,.17,0),(1.46,.34,.16,0),(1.50,.27,.13,0)], camo)
+    # Collar and neckline.
+    uv("Neck", (cx, 0, 1.54), (.085,.09,.14), skin)
+    box("Uniform collar · left", (cx-.075,-.11,1.475), (.12,.055,.075), olive, .02, (0,-.26,-.18))
+    box("Uniform collar · right", (cx+.075,-.11,1.475), (.12,.055,.075), olive, .02, (0,.26,.18))
+    # Combat trousers with shaped hips and individually modeled legs.
+    profile_mesh("Field trousers · waist and seat", cx, .015,
+        [(.62,.22,.135,0),(.68,.27,.15,0),(.76,.28,.16,0),(.83,.25,.15,0),(.87,.22,.14,0)], camo)
+    for side, sign in (("Left",-1),("Right",1)):
+        hip=(cx+sign*.135,.015,.72)
+        knee=(cx+sign*.155,.025,.39)
+        ankle=(cx+sign*.17,.02,.095)
+        rod(side+" trouser leg",hip,knee,.138,.092,camo)
+        uv(side+" knee articulation",knee,(.093,.096,.095),camo)
+        rod(side+" lower trouser leg",knee,ankle,.091,.057,camo)
+        # Reinforced knee pad and cargo pocket.
+        box(side+" knee reinforcement",(knee[0],-.073,.405),(.16,.045,.13),olive,.028)
+        box(side+" cargo pocket",(cx+sign*.245,-.105,.65),(.12,.035,.17),olive,.022)
+        box(side+" cargo flap",(cx+sign*.245,-.128,.718),(.125,.018,.035),web,.012)
+        # Tall field boots with a visible sole and lace rows.
+        bx=cx+sign*.17
+        uv(side+" boot upper",(bx,-.022,.082),(.098,.157,.095),boot)
+        box(side+" boot sole",(bx,-.03,.025),(.20,.31,.035),black,.015)
+        for j in range(4):
+            z=.09+j*.026
+            tube(side+" boot lace",[(bx-.045,-.145,z),(bx+.045,-.145,z+.008)],brass,.003)
+    # Belt and front buckle.
+    torus("Field belt",(cx,0,.83),.242,.024,web,scale=(1,.63,1))
+    box("Belt buckle",(cx,-.17,.83),(.11,.035,.085),brass,.015)
+    box("Buckle inset",(cx,-.191,.83),(.065,.009,.045),black,.007)
+
+    # Low-profile plate carrier; exposed medial upper arm remains clear for patch.
+    box("Plate carrier front panel",(cx,-.153,1.245),(.49,.09,.43),olive,.075)
+    box("Plate carrier chest panel",(cx,-.204,1.28),(.40,.018,.29),web,.055)
+    for z in (1.18,1.235,1.29,1.345):
+        box("Carrier MOLLE webbing",(cx,-.22,z),(.34,.014,.014),olive,.005)
+    for sign in (-1,1):
+        px=cx+sign*.13
+        box("Chest utility pouch",(px,-.242,1.28),(.115,.065,.14),web,.018)
+        box("Pouch flap",(px,-.279,1.33),(.12,.015,.037),olive,.01)
+        disk("Pouch snap",(px,-.289,1.329),.009,.004,brass)
+    # Shoulder straps and buckles.
+    for sign in (-1,1):
+        tube("Carrier shoulder strap",[(cx+sign*.18,-.15,1.42),(cx+sign*.22,-.19,1.49),
+                                       (cx+sign*.16,-.215,1.53)],web,.038)
+        box("Shoulder strap adjuster",(cx+sign*.18,-.228,1.46),(.055,.025,.035),black,.008)
+    # Zipper, stitching and utility radio pouch.
+    tube("Shirt front zipper",[(cx,-.145,.91),(cx,-.162,1.11),(cx,-.174,1.43)],web,.006)
+    for z in (.95,1.02,1.09):
+        box("Zipper tooth",(cx,-.172,z),(.012,.008,.009),brass,.002)
+    box("Waist radio pouch",(cx+.30,-.12,.91),(.14,.07,.19),web,.025)
+    box("Radio antenna base",(cx+.31,-.12,1.02),(.018,.018,.18),black,.006)
+
+    # Arms: left sleeve rolled to demonstrate the documented patch site.
+    left_shoulder=(cx-.29,0,1.405)
+    left_elbow=(cx-.62,-.045,1.38)
+    left_wrist=(cx-.43,-.075,1.08)
+    right_shoulder=(cx+.29,0,1.405)
+    right_elbow=(cx+.48,-.025,1.13)
+    right_wrist=(cx+.49,-.055,.82)
+    for name, shoulder, elbow, wrist in (("Left",left_shoulder,left_elbow,left_wrist),
+                                          ("Right",right_shoulder,right_elbow,right_wrist)):
+        # Human arm volume under the sleeves.
+        rod(name+" upper arm form",shoulder,elbow,.105,.073,skin)
+        uv(name+" elbow",elbow,(.078,.077,.08),skin)
+        rod(name+" forearm form",elbow,wrist,.074,.048,skin)
+        # Hands/gloves with palm, thumb and separated fingers.
+        hand=(wrist[0],wrist[1]-.015,wrist[2]-.075)
+        uv(name+" glove palm",hand,(.069,.048,.09),black)
+        for finger in range(4):
+            dx=(finger-1.5)*.026
+            start=(hand[0]+dx,hand[1]-.01,hand[2]-.04)
+            end=(start[0]+dx*.12,start[1]-.003,start[2]-.105+abs(finger-1.5)*.014)
+            rod(name+f" glove finger {finger+1}",start,end,.014,.011,black,20)
+        thumb=(hand[0]-.065,hand[1],hand[2]+.005)
+        rod(name+" glove thumb",thumb,(thumb[0]-.035,thumb[1]-.006,thumb[2]-.055),.021,.015,black,20)
+
+    # Left shoulder/sleeve ending above the inner upper-arm patch.
+    sleeve_end=Vector(left_shoulder).lerp(Vector(left_elbow),.32)
+    rod("Left upper sleeve",left_shoulder,sleeve_end,.132,.105,camo)
+    uv("Left deltoid cap",left_shoulder,(.145,.132,.13),camo)
+    # Rolled cuff follows the arm axis; bare arm and patch are visible below it.
+    axis=Vector(left_elbow)-Vector(left_shoulder)
+    cuff_center=sleeve_end
+    torus("Rolled sleeve cuff",cuff_center,.106,.016,olive,axis=axis,scale=(1,.86,1))
+    tube("Left sleeve seam",[tuple(Vector(left_shoulder).lerp(Vector(left_elbow),.12)),
+                              tuple(Vector(left_shoulder).lerp(Vector(left_elbow),.2))],web,.003)
+    # Left forearm cuff and right full uniform sleeves.
+    rod("Left forearm sleeve",left_elbow,left_wrist,.082,.055,camo)
+    uv("Left elbow cloth cover",left_elbow,(.082,.082,.08),camo)
+    rod("Right upper sleeve",right_shoulder,right_elbow,.13,.088,camo)
+    uv("Right deltoid cap",right_shoulder,(.145,.13,.13),camo)
+    rod("Right forearm sleeve",right_elbow,right_wrist,.087,.058,camo)
+    uv("Right elbow cloth cover",right_elbow,(.085,.085,.085),camo)
+    torus("Right wrist cuff",right_wrist,.058,.012,olive,
+          axis=Vector(right_wrist)-Vector(right_elbow),scale=(1,.83,1))
+    # Shoulder sleeve pocket and blank name/ID panel (no real unit insignia).
+    box("Right sleeve utility pocket",(cx+.42,-.105,1.34),(.105,.035,.13),olive,.018)
+    box("Blank sleeve ID panel",(cx+.42,-.128,1.40),(.075,.012,.035),ivory,.006)
+
+    # Face with human proportions and restrained features.
+    uv("Face · skull",(cx,-.006,1.72),(.111,.115,.14),skin)
+    uv("Face · jaw",(cx,-.038,1.635),(.078,.087,.072),skin)
+    for sign in (-1,1):
+        uv("Ear",(cx+sign*.112,-.005,1.70),(.025,.035,.05),skin)
+        uv("Eye socket",(cx+sign*.041,-.108,1.735),(.018,.011,.011),web)
+        uv("Eye",(cx+sign*.041,-.117,1.736),(.008,.005,.006),ivory,24,16)
+        uv("Pupil",(cx+sign*.041,-.122,1.736),(.0025,.002,.004),black,20,12)
+        tube("Eyebrow",[(cx+sign*.065,-.11,1.758),(cx+sign*.04,-.12,1.765),
+                         (cx+sign*.018,-.11,1.758)],boot,.006)
+    uv("Nose bridge",(cx,-.121,1.704),(.022,.025,.05),skin)
+    uv("Nose tip",(cx,-.142,1.683),(.026,.022,.018),skin)
+    tube("Mouth",[(cx-.025,-.117,1.655),(cx,-.128,1.651),(cx+.025,-.117,1.655)],boot,.003)
+    # Helmet shell, brow lip, ear coverage and chin strap.
+    uv("Combat helmet shell",(cx,.005,1.835),(.16,.16,.105),olive)
+    uv("Helmet rim",(cx,-.045,1.812),(.174,.145,.027),web)
+    box("Helmet front shroud",(cx,-.145,1.827),(.09,.018,.028),black,.008)
+    tube("Helmet chin strap",[(cx-.09,-.075,1.69),(cx-.07,-.09,1.625),
+                               (cx+.07,-.09,1.625),(cx+.09,-.075,1.69)],web,.008)
+
+    # Upper-inner-arm patch in actual sketch proportions (50 x 35 mm, <10 mm thick).
+    # Left arm inner face points toward the body (+X); camera also sees this side.
+    arm_center=Vector(left_shoulder).lerp(Vector(left_elbow),.56)
+    patch_center=(arm_center.x+.034, arm_center.y-.083, arm_center.z+.005)
+    rot=(0,0,-0.18)
+    box("Worn patch · flexible housing",patch_center,(.050,.008,.035),web,.009,rot)
+    box("Worn patch · skin adhesive",(patch_center[0],patch_center[1]+.006,patch_center[2]),
+        (.046,.003,.031),ivory,.008,rot)
+    # Subtle optical window; no exterior display or status LED.
+    disk("Worn patch · optical window",(patch_center[0],patch_center[1]-.006,patch_center[2]),
+         .006,.002,black)
+    # Sleeve is intentionally rolled above the patch for the explanatory pose.
+    return {"center":cx,"patch":patch_center,"head":(cx,0,1.84)}
+
+
+def import_field_soldier(cx=-1.78, cy=0.0):
+    """Import a textured, static CC0 soldier mesh and place its feet on z=0."""
+    if not os.path.exists(SOLDIER_GLB):
+        raise FileNotFoundError("Missing CC0 soldier mesh: " + SOLDIER_GLB)
+    before = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.gltf(filepath=SOLDIER_GLB)
+    imported = [o for o in bpy.context.scene.objects if o not in before]
+    meshes = [o for o in imported if o.type == "MESH"]
+    if not meshes:
+        raise RuntimeError("The soldier GLB did not contain a mesh")
+    bpy.context.view_layer.update()
+    corners = [o.matrix_world @ Vector(corner) for o in meshes for corner in o.bound_box]
+    min_x, max_x = min(v.x for v in corners), max(v.x for v in corners)
+    min_y, max_y = min(v.y for v in corners), max(v.y for v in corners)
+    min_z = min(v.z for v in corners)
+    offset = Vector((cx-(min_x+max_x)/2, cy-(min_y+max_y)/2, -min_z))
+    for o in imported:
+        o.location += offset
+        if o.type == "MESH":
+            o.name = "Textured field soldier · CC0 reference mesh"
+    bpy.context.view_layer.update()
+    return {"objects": imported, "mesh": meshes[0], "center": (cx, cy),
+            "height": max(v.z for v in corners)-min_z}
+
+
+def soldier_ray(soldier, origin, direction, distance=3.0):
+    dg = bpy.context.evaluated_depsgraph_get()
+    hit, point, normal, face, obj, matrix = bpy.context.scene.ray_cast(
+        dg, Vector(origin), Vector(direction).normalized(), distance=distance)
+    if hit and obj in soldier["objects"]:
+        return point, normal.normalized()
+    return None
+
+
+def surface_basis(normal):
+    """Rotation whose local +Y is the surface normal and local +Z is as upright as possible."""
+    y = Vector(normal).normalized()
+    up = Vector((0, 0, 1))
+    z = (up - y * up.dot(y)).normalized()
+    x = y.cross(z).normalized()
+    return Matrix((x, y, z)).transposed().to_quaternion()
+
+
+def add_wearable_patch(mats, soldier, finger_drop=0.065):
+    """Inner upper arm patch on the soldier's left arm, held by an elastic band.
+
+    Follows docs/패치부착예시_1.png: below the armpit by three to four finger
+    widths, on the torso-facing (medial) side of the upper arm. In reality it is
+    worn under the sleeve against the skin; here it is shown on the garment so
+    the position reads in renders.
+    """
+    cx, cy = soldier["center"]
+    # Armpit: the top of the gap between torso and arm, found by casting upward.
+    armpit = None
+    for xr in (.24, .245, .25):
+        hit = soldier_ray(soldier, (cx + xr, cy + .04, .90), (0, 0, 1), 1.0)
+        if hit:
+            armpit = hit[0].z if armpit is None else max(armpit, hit[0].z)
+    if armpit is None:
+        raise RuntimeError("Could not find the armpit on the soldier mesh")
+    z = armpit - finger_drop
+
+    # Medial surface of the upper arm, cast from inside the torso-arm gap.
+    point = normal = None
+    for gx in (.23, .225, .235, .22, .24):
+        hit = soldier_ray(soldier, (cx + gx, cy + .015, z), (1, 0, 0), .2)
+        torso = soldier_ray(soldier, (cx + gx, cy + .015, z), (-1, 0, 0), .2)
+        if hit and torso and hit[1].x < -.3:
+            point, normal = hit
+            break
+    if point is None:
+        raise RuntimeError("Could not place the patch on the inner upper arm")
+
+    # Arm cross-section centre at the patch height, for the conforming band.
+    medial = soldier_ray(soldier, (cx + .23, cy + .06, z), (1, 0, 0), .3)
+    lateral = soldier_ray(soldier, (cx + 1.2, cy + .06, z), (-1, 0, 0), 1.2)
+    if not (medial and lateral):
+        raise RuntimeError("Could not measure the upper arm")
+    ax = (medial[0].x + lateral[0].x) / 2
+    front = soldier_ray(soldier, (ax, cy - 1.0, z), (0, 1, 0), 1.2)
+    back = soldier_ray(soldier, (ax, cy + 1.0, z), (0, -1, 0), 1.2)
+    ay = (front[0].y + back[0].y) / 2 if front and back else cy + .06
+    arm_center = Vector((ax, ay, z))
+
+    def ring(zz, offset, steps=72):
+        pts = []
+        last = None
+        for i in range(steps):
+            t = 2 * math.pi * i / steps
+            d = Vector((math.cos(t), math.sin(t), 0))
+            hit = soldier_ray(soldier, (ax, ay, zz), d, .2)
+            if hit:
+                r = (hit[0] - Vector((ax, ay, zz))).length
+                last = r
+            else:
+                r = last or .06
+            pts.append(Vector((ax, ay, zz)) + d * (r + offset))
+        return pts
+
+    band_h = .022
+    top, bot = ring(z + band_h / 2, .003), ring(z - band_h / 2, .003)
+    n = len(top)
+    verts = [tuple(v) for v in top + bot]
+    faces = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    mesh = bpy.data.meshes.new("Elastic arm band mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    band = bpy.data.objects.new("Elastic arm band · velcro closure", mesh)
+    bpy.context.collection.objects.link(band)
+    smooth(band)
+    sol = band.modifiers.new("Band thickness", "SOLIDIFY")
+    sol.thickness = .0025
+    sol.offset = 0
+    use_mat(band, mats["slate"])
+
+    # Velcro closure tab on the outer (lateral) side, visible from the front-right.
+    tab_dir = Vector((.75, -.66, 0)).normalized()
+    tab_hit = soldier_ray(soldier, (ax, ay, z), tab_dir, .2)
+    tab_point, tab_normal = tab_hit if tab_hit else (arm_center + tab_dir * .07, tab_dir)
+    tab = box("Elastic band · velcro tab", tab_point + tab_normal * .0055,
+              (.030, .004, .026), mats["velcro"], .004)
+    tab.rotation_mode = "QUATERNION"
+    tab.rotation_quaternion = surface_basis(tab_normal)
+
+    rotation = surface_basis(normal)
+    center = point + normal * .0085
+    housing = box("Wearable MVP patch · 50 × 35 mm concept", center,
+                  (.050, .008, .035), mats["blue"], .008)
+    housing.rotation_mode = "QUATERNION"
+    housing.rotation_quaternion = rotation
+    housing["concept_dimensions_mm"] = "50 x 35 x 8; visual concept only"
+    housing["placement_note"] = ("Inner upper arm, 3-4 finger widths below the armpit, "
+                                 "torso-facing; worn under the sleeve against the skin")
+    mark = box("Wearable patch · cover mark", point + normal * .013,
+               (.024, .0015, .006), mats["ivory"], .0007)
+    mark.rotation_mode = "QUATERNION"
+    mark.rotation_quaternion = rotation
+    adhesive = box("Patch · replaceable skin-contact adhesive concept",
+                   point + normal * .004, (.048, .002, .033), mats["ivory"], .006)
+    adhesive.rotation_mode = "QUATERNION"
+    adhesive.rotation_quaternion = rotation
+    for part in (housing, mark, adhesive, band, tab):
+        part["visualization_only"] = True
+    print("Patch: armpit z=%.3f, patch z=%.3f, point=%s normal=%s" % (
+        armpit, z, tuple(round(v, 3) for v in point), tuple(round(v, 2) for v in normal)))
+    return {"point": point, "normal": normal, "center": center, "armpit": armpit,
+            "housing": housing, "adhesive": adhesive, "band": band, "band_ring": top,
+            "tab": tab, "tab_point": tab_point, "tab_normal": tab_normal, "arm_center": arm_center}
+
+
+def view_dir(yaw, pitch):
+    """Direction from the patch to a camera. yaw>0 swings toward the torso, pitch<0 looks up."""
+    yr, pr = math.radians(yaw), math.radians(pitch)
+    return Vector((-math.sin(yr) * math.cos(pr), -math.cos(yr) * math.cos(pr), math.sin(pr)))
+
+
+def choose_patch_view(point, normal):
+    """Pick a close-up angle that actually sees the torso-facing patch."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    scene = bpy.context.scene
+    best = None
+    for yaw, pitch in ((20, -30), (25, -35), (15, -25), (20, -40), (30, -30), (10, -30),
+                       (20, -20), (0, -30), (20, -50), (10, -45), (0, -45)):
+        d = view_dir(yaw, pitch)
+        facing = d.dot(normal)
+        clear = 0
+        for off in ((0, 0, 0), (0, 0, .012), (0, 0, -.012), (0, .015, 0), (0, -.015, 0)):
+            o = point + normal * .016 + Vector(off)
+            hit, *_ = scene.ray_cast(dg, o, d, distance=1.5)
+            clear += 0 if hit else 1
+        score = (clear, facing)
+        if clear == 5 and facing >= .5:
+            print("Close-up view: yaw %d pitch %d facing %.2f" % (yaw, pitch, facing))
+            return d
+        if best is None or score > best[0]:
+            best = (score, d, yaw, pitch)
+    print("Close-up view (fallback): yaw %d pitch %d clear %d facing %.2f" % (
+        best[2], best[3], best[0][0], best[0][1]))
+    return best[1]
+
+
+STACK_CENTER = (.28, -.02, 1.36)
+
+
+def build_patch_exploded(mats, center=STACK_CENTER):
+    """10x enlarged concept stack; actual worn patch remains 50 x 35 mm.
+
+    Layers run from the skin side (bottom) to the outside (top) with clear gaps,
+    and every labelled part returns an anchor so callouts land on the right layer.
+    """
+    ivory, dark, navy, teal, coral, metal, brass, skin, blue = (mats[k] for k in
+        ("ivory","dark","navy","teal","coral","metal","brass","skin","blue"))
+    x, y, z0 = center
+    gap = .05
+    layers = [("adhesive", .24), ("thermal", .22), ("pcb", .25), ("battery", .12), ("cover", .24)]
+    total = sum(h for _, h in layers) + gap * (len(layers) - 1)
+    zc, spans, cur = {}, {}, z0 - total / 2
+    for key, h in layers:
+        zc[key] = cur + h / 2
+        spans[key] = (cur, cur + h)
+        cur += h + gap
+    a = {}
+    # 1. Replaceable adhesive / skin-contact interface (skin side).
+    za = zc["adhesive"]
+    box("EXPLODED · replaceable adhesive", (x, y-.03, za), (.45, .025, .24), ivory, .05)
+    box("EXPLODED · skin-side liner", (x, y-.052, za), (.36, .008, .17), skin, .04)
+    a["adhesive"] = Vector((x-.19, y-.057, za))
+    # 2. Thermal layer with the paired temperature points T1 (skin side) / T2 (outer side).
+    zt = zc["thermal"]
+    box("EXPLODED · thin thermal barrier", (x, y-.03, zt), (.43, .024, .22), dark, .04)
+    box("T1 · skin-side temperature", (x-.12, y-.053, zt), (.060, .02, .045), coral, .012)
+    box("T2 · outward-side temperature", (x+.12, y-.053, zt), (.060, .02, .045), coral, .012)
+    tube("Heat-flow route", [(x-.085, y-.062, zt), (x+.085, y-.062, zt)], coral, .005)
+    a["thermal"] = Vector((x-.12, y-.064, zt))
+    # 3. Flex PCB: MCU/BLE (left), optical PPG (right, upper), 3-axis IMU (right, lower).
+    zp = zc["pcb"]
+    box("EXPLODED · flexible sensor PCB", (x, y-.02, zp), (.42, .028, .25), navy, .035)
+    box("MCU / BLE controller", (x-.10, y-.043, zp+.015), (.11, .018, .08), metal, .012)
+    for dx in (-.035, 0, .035):
+        box("PCB contact", (x-.10+dx, y-.055, zp-.065), (.012, .008, .012), brass, .003)
+    disk("PPG optical sensor window", (x+.11, y-.046, zp+.045), .048, .014, dark)
+    for dx in (-.02, .02):
+        disk("PPG emitter / photodiode", (x+.11+dx, y-.056, zp+.045), .009, .006, teal)
+    box("3-axis accelerometer", (x+.11, y-.04, zp-.07), (.055, .016, .035), metal, .009)
+    a["mcu"] = Vector((x-.10, y-.053, zp+.015))
+    a["ppg"] = Vector((x+.11, y-.06, zp+.045))
+    a["imu"] = Vector((x+.11, y-.05, zp-.07))
+    # 4. Thin pouch cell, a separate replaceable service component.
+    zb = zc["battery"]
+    box("EXPLODED · low-profile battery", (x, y-.015, zb), (.29, .055, .12), dark, .025)
+    box("Battery safety label", (x, y-.046, zb), (.19, .008, .035), ivory, .008)
+    a["battery"] = Vector((x+.125, y-.045, zb))
+    # 5. Soft upper cover (outside), same blue as the worn patch.
+    zv = zc["cover"]
+    box("EXPLODED · flexible top cover", (x, y-.01, zv), (.46, .045, .24), blue, .06)
+    box("Top cover · recessed brand mark", (x, y-.037, zv), (.22, .008, .05), ivory, .012)
+    a["cover"] = Vector((x+.20, y-.035, zv))
+
+    # Alignment posts sit in the gaps between layers.
+    keys = [k for k, _ in layers]
+    for lo, hi in zip(keys, keys[1:]):
+        g0, g1 = spans[lo][1], spans[hi][0]
+        for dx in (-.19, .19):
+            rod("Exploded alignment post", (x+dx, y-.028, g0), (x+dx, y-.028, g1), .004, .004, brass, 12)
+    return {"x": x, "z": z0, "anchors": a, "bottom": z0 - total / 2, "top": z0 + total / 2,
+            "left": x - .235, "right": x + .235, "zc": zc}
+
+
+def build_terminal(mats, center=(2.20,-.05,1.10)):
+    x,y,z=center
+    dark, navy, screen, teal, coral, ivory, metal= (mats[k] for k in
+        ("dark","navy","screen","teal","coral","ivory","metal"))
+    box("Squad leader local edge terminal",(x,y,z),(.58,.16,.95),dark,.07)
+    box("Rugged terminal bezel",(x,y-.09,z+.025),(.49,.018,.78),navy,.045)
+    box("Local edge display",(x,y-.103,z+.035),(.43,.009,.68),screen,.032)
+    text3d("Terminal · header","MED-CORE",(x-.19,y-.112,z+.31),.043,ivory,bold=True)
+    text3d("Terminal · local mode","엣지 AI  ·  오프라인  ·  13:15",(x-.19,y-.112,z+.245),.024,teal)
+    box("Terminal · alert banner",(x,y-.114,z+.16),(.37,.008,.085),coral,.014)
+    # Values match the site's live demo pipeline for A-03 at 13:15 (stage2-edge.js).
+    text3d("Terminal · alert","A-03  ·  경고",(x-.15,y-.122,z+.148),.034,navy,bold=True)
+    # A compact trend graph and clearly identified estimate, not a diagnosis.
+    # Kept below the alert banner (banner bottom is z+.1175).
+    graph=[(x-.16,y-.122,z-.05),(x-.10,y-.122,z-.03),(x-.05,y-.122,z-.035),
+           (x,y-.122,z+.005),(x+.06,y-.122,z-.005),(x+.11,y-.122,z+.045),
+           (x+.17,y-.122,z+.08)]
+    tube("Terminal · biometric trend",graph,teal,.006)
+    text3d("Terminal · estimate","심부체온 추정  37.74°C",(x-.18,y-.119,z-.12),.026,ivory)
+    text3d("Terminal · heart rate","심박  168회/분",(x-.18,y-.119,z-.19),.026,ivory)
+    text3d("Terminal · prediction","약 19분 뒤 기준 38.1°C 도달",(x-.18,y-.119,z-.28),.021,coral)
+    # Three tactile keys and a guarded side push-to-talk button.
+    for i in range(3):
+        box("Terminal hardware key",(x-.12+i*.12,y-.105,z-.43),(.07,.025,.028),metal,.008)
+    disk("Terminal side alarm key",(x+.30,y-.01,z+.25),.025,.026,coral,rot=(0,math.pi/2,0))
+
+
+def main():
+    clear_scene()
+    global FONTS
+    FONTS=load_fonts()
+    mats={
+      "skin":mat("Skin · warm realistic mannequin",(.42,.26,.18),rough=.68),
+      "camo":camo_mat("Uniform · subdued digital woodland"),
+      "olive":mat("Uniform solid olive",(.19,.23,.16),rough=.84),
+      "web":mat("Webbing · dark olive",(.11,.14,.10),rough=.9),
+      "black":mat("Glove and rubber",(.045,.06,.055),rough=.78),
+      "boot":mat("Boot leather",(.16,.13,.09),rough=.64),
+      "brass":mat("Fasteners · muted brass",(.42,.31,.15),rough=.35,metal=.62),
+      "ivory":mat("Warm ceramic / textile",(.82,.78,.68),rough=.4),
+      "dark":mat("Graphite polymer",(.055,.075,.08),rough=.38,metal=.12),
+      "navy":mat("Deep navy display frame",(.07,.10,.17),rough=.35),
+      "screen":mat("OLED · dark glass",(.014,.026,.034),rough=.17,metal=.1),
+      "teal":mat("Signal teal",(.13,.66,.56),rough=.32,emission=.28),
+      "coral":mat("Alert coral",(.87,.32,.20),rough=.38,emission=.08),
+      "metal":mat("Sensor silver",(.46,.53,.52),rough=.27,metal=.72),
+      "ink":mat("Typography · warm charcoal",(.025,.035,.055),rough=.58,emission=.16),
+      "floor":mat("Warm studio floor",(.72,.67,.59),rough=.92),
+      "blue":mat("Patch housing · reference blue",(.10,.27,.55),rough=.45),
+      "slate":mat("Elastic band · dark slate",(.075,.09,.115),rough=.86),
+      "velcro":mat("Velcro tab · grey olive",(.32,.33,.29),rough=.95),
+      "card":flat_mat("Caption card · warm cream",(.96,.94,.90),1.05),
+      "flat_ink":flat_mat("Caption ink · flat",(.03,.035,.05),1.0),
+      "flat_teal":flat_mat("Callout teal · flat",(.08,.50,.43),1.0),
+    }
+    soldier=import_field_soldier()
+    wearable=add_wearable_patch(mats,soldier)
+    stack=build_patch_exploded(mats)
+    build_terminal(mats)
+
+    # BLE data path: from the patch stack's right edge to the terminal's left edge.
+    s0=Vector((stack["right"]+.05,-.06,stack["z"]+.12))
+    s1=Vector((2.20-.29-.04,-.08,1.26))
+    def ble(t):
+        return s0.lerp(s1,t)+Vector((0,0,.07*math.sin(math.pi*t)))
+    tube("BLE link to local edge",[tuple(ble(i/16)) for i in range(17)],mats["teal"],.009)
+    for i in range(4):
+        uv("BLE link node",tuple(ble((i+1)/5)),(.015,.015,.015),mats["teal"],20,12)
+
+    # Hero-only dashed leader from the band on the arm to the 10x stack.
+    lead0=wearable["tab_point"]+wearable["tab_normal"]*.03
+    lead1=Vector((stack["left"]-.05,-.04,stack["zc"]["thermal"]))
+    dashes=max(1,int((lead1-lead0).length/.07))
+    for i in range(dashes):
+        dash=rod("Hero zoom leader dash",tuple(lead0.lerp(lead1,i/dashes)),
+                 tuple(lead0.lerp(lead1,(i+.55)/dashes)),.0045,.0045,mats["ink"],10)
+        dash["camera_overlay"]=True
+
+    # Ground plane and studio lighting.
+    box("Ground plane",(0,0,-.045),(200,200,.09),mats["floor"],0)
+    hero=camera("Camera · hero overview",(3.4,-9.2,3.25),(.1,0,1.0),6.2)
+    detail=camera("Camera · exploded patch stack",(.55,-5.9,1.85),(.28,0,1.42),3.20)
+    area("Key · large warm softbox",(-3.6,-4.8,5.6),(-.3,0,1.0),315,4.5)
+    area("Fill · front right",(4.3,-3.5,3.6),(.2,0,1.0),185,3.6)
+    area("Rim · uniform edges",(.4,2.6,4.9),(.1,0,1.0),390,3.2)
+    area("Face soft fill",(-.8,-2.2,2.5),(-1.6,0,1.55),60,2.0)
+
+    # Camera-space cover line, matching the warm palette of the live MED-CORE site.
+    bpy.context.view_layer.update()
+    overlay(hero,"Hero title","MED-CORE  |  위팔 생체 패치 · 분대장 엣지 단말",-2.88,1.55,.09,mats["ink"],True)
+    overlay(hero,"Hero subtitle","위팔 웨어러블  ·  분대장 단말 엣지 AI  ·  부대 폐쇄망 안에서 처리",-2.86,1.37,.056,mats["ink"])
+    overlay(hero,"Wearable label","01  착용 병사 · 위팔 안쪽 패치",-2.84,1.08,.058,mats["ink"],True)
+    overlay(hero,"Patch label","02  센서 패치 · 10배 확대",-.16,1.08,.058,mats["ink"],True)
+    overlay(hero,"Terminal label","03  분대장 단말",1.65,1.08,.058,mats["ink"],True)
+    overlay(hero,"Sensor key","이중 온도 T1·T2  ·  광학 PPG 심박  ·  가속도는 심박 보정에만",-.70,-1.30,.052,mats["ink"],True)
+    overlay(hero,"Demo disclaimer","개념 모델 · 시연용 가상 수치 · 검증된 의료기기 아님",-2.84,-1.58,.05,mats["ink"])
+    overlay(hero,"KCMVP note","KCMVP·폐쇄망은 설계 목표이며 인증을 뜻하지 않음",.30,-1.58,.05,mats["ink"])
+    zx,zy=cam_xy(hero,lead0.lerp(lead1,.5))
+    overlay(hero,"Hero zoom note","패치 10배 확대",zx,zy+.07,.042,mats["ink"],True,align_x="CENTER")
+
+    scene=bpy.context.scene
+    scene.camera=hero
+    scene.render.image_settings.file_format="PNG"
+    scene.render.filepath=OUT_HERO
+    scene.render.resolution_x=1800
+    scene.render.resolution_y=1012
+    scene.render.resolution_percentage=100
+    scene.cycles.samples=20
+    scene.render.threads_mode="FIXED"
+    scene.render.threads=8
+    bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND)
+    bpy.ops.render.render(write_still=True)
+
+    # Separate close-up output for sensor and patch review; keep hero camera active in .blend.
+    hero_overlays=[o for o in bpy.context.scene.objects if o.get("camera_overlay")]
+    for item in hero_overlays:
+        item.hide_render=True
+    ble_geometry=[o for o in bpy.context.scene.objects
+                  if o.name.startswith("BLE link")]
+    for item in ble_geometry:
+        item.hide_render=True
+    scene.camera=detail
+    scene.render.filepath=OUT_DETAIL
+    scene.render.resolution_x=1600
+    scene.render.resolution_y=1000
+    scene.cycles.samples=24
+    bpy.context.view_layer.update()
+    A=stack["anchors"]
+    sx_l,_=cam_xy(detail,(stack["left"],-.02,stack["z"]))
+    sx_r,_=cam_xy(detail,(stack["right"],-.02,stack["z"]))
+    mid_x,top_y=cam_xy(detail,(stack["x"],-.02,stack["top"]))
+    _,bot_y=cam_xy(detail,(stack["x"],-.02,stack["bottom"]))
+    detail_notes=[
+      overlay(detail,"Detail title","패치 센서 스택 · 분해 시연",-1.48,.83,.056,mats["ink"],True,depth=2.0),
+      overlay(detail,"Detail subtitle","실제 착용 패치(50 × 35 mm)를 약 10배로 키운 개념도",-1.47,.71,.036,mats["ink"],depth=2.0),
+      overlay(detail,"Detail axis outside","바깥쪽 ↑",mid_x,top_y+.05,.03,mats["ink"],depth=2.0,align_x="CENTER"),
+      overlay(detail,"Detail axis skin","피부 쪽 ↓",mid_x,bot_y-.085,.03,mats["ink"],depth=2.0,align_x="CENTER"),
+      overlay(detail,"Detail disclaimer","개념 목업 · 치수·성능 검증 전",-1.48,-.90,.03,mats["ink"],depth=2.0),
+    ]
+    # Every leader starts on the part it names (anchors come from the geometry).
+    detail_notes+=callouts(detail,[
+        ("cover","유연 상부 커버",A["cover"],"R"),
+        ("battery","저프로파일 배터리",A["battery"],"R"),
+        ("ppg","광학 PPG · 심박",A["ppg"],"R"),
+        ("imu","IMU · 심박 움직임 보정",A["imu"],"R"),
+        ("mcu","MCU · BLE 무선",A["mcu"],"L"),
+        ("thermal","T1 · T2 이중 온도",A["thermal"],"L"),
+        ("adhesive","피부 접촉 · 교체형 점착층",A["adhesive"],"L"),
+    ],sx_l-.30,sx_r+.30,.036,mats["ink"],mats["teal"],depth=2.0,bold_keys=("ppg","thermal"))
+    bpy.ops.render.render(write_still=True)
+    for note in detail_notes:
+        bpy.data.objects.remove(note, do_unlink=True)
+
+    # Close-up from below-front: the angle that actually sees the torso-facing patch.
+    P,N=wearable["point"],wearable["normal"]
+    vdir=choose_patch_view(P,N)
+    target=P+Vector((0,0,.035))-N*.02
+    wearer_cam=camera("Camera · wearable patch on soldier",tuple(target+vdir*1.2),tuple(target),.44)
+    wearer_cam.data.clip_start=.005
+    scene.camera=wearer_cam
+    scene.render.filepath=OUT_WEARER
+    scene.render.resolution_x=1200
+    scene.render.resolution_y=1200
+    scene.cycles.samples=24
+    bpy.context.view_layer.update()
+    D=.03   # caption plane: closer to the camera than anything in the shot
+    ink,card,teal=mats["flat_ink"],mats["card"],mats["flat_teal"]
+
+    def card_block(key,lines,x,y):
+        pad=.011
+        w=max(est_width(t,s) for t,s,_ in lines)+pad*2
+        h=sum(s*1.5 for _,s,_ in lines)+pad*1.2
+        objs=[overlay_card(wearer_cam,f"Close-up card · {key}",x,y,w,h,card,D+.002)]
+        yy=y-pad*.6
+        for i,(t,s,b) in enumerate(lines):
+            yy-=s*1.2
+            objs.append(overlay(wearer_cam,f"Close-up text · {key} {i}",t,x+pad,yy,s,ink,b,D))
+            yy-=s*.3
+        return objs
+
+    def close_callout(key,text,world,side,ly):
+        ax,ay=cam_xy(wearer_cam,world)
+        s=.0095
+        w=est_width(text,s)+.02
+        h=s*2.2
+        col=.07 if side=="R" else -.07
+        end=col-.006 if side=="R" else col+.006
+        pts=[(ax,ay),(end,ly)]
+        objs=[overlay_path(wearer_cam,f"Close-up leader · {key}",pts,teal,.0011,D+.001),
+              overlay_dot(wearer_cam,f"Close-up dot · {key}",ax,ay,.0032,teal,D+.0005)]
+        x0=col if side=="R" else col-w
+        objs.append(overlay_card(wearer_cam,f"Close-up card · {key}",x0,ly+h/2,w,h,card,D+.002))
+        objs.append(overlay(wearer_cam,f"Close-up label · {key}",text,x0+.01,ly,s,ink,True,D,align_y="CENTER"))
+        return objs
+
+    # Band anchor: the band point most facing the camera that is not hidden.
+    dg=bpy.context.evaluated_depsgraph_get()
+    ac=wearable["arm_center"]
+    ring=[v for v in wearable["band_ring"] if (v-P).length>.04]
+    ring.sort(key=lambda v:-(v-ac).normalized().dot(vdir))
+    band_pt=ring[0]
+    for v in ring[:24]:
+        hit,*_=scene.ray_cast(dg,v+(v-ac).normalized()*.006,vdir,distance=1.5)
+        if not hit:
+            band_pt=v
+            break
+    band_pt=band_pt-Vector((0,0,.011))
+    patch_pt=wearable["center"]+N*.005
+    px,py=cam_xy(wearer_cam,patch_pt)
+    bx,by=cam_xy(wearer_cam,band_pt)
+    side="R" if (px+bx)/2<.02 else "L"
+    ly_patch,ly_band=py,by
+    if abs(py-by)<.04:
+        mid=(py+by)/2
+        ly_patch,ly_band=(mid+.02,mid-.02) if py>=by else (mid-.02,mid+.02)
+    closeup_notes=card_block("title",[("위팔 안쪽 · 패치 착용 위치",.0135,True),
+                                      ("겨드랑이에서 손가락 3~4개 아래 · 몸통 쪽 면",.0088,False)],-.205,.205)
+    closeup_notes+=card_block("note",[("실제로는 군복 소매 안, 피부에 직접 닿게 착용합니다",.0082,False),
+                                      ("그림의 패치는 위치를 보여 주기 위한 표시입니다",.0082,False)],-.205,-.168)
+    closeup_notes+=close_callout("patch","패치 50 × 35 mm",patch_pt,side,ly_patch)
+    closeup_notes+=close_callout("band","신축성 밴드 · 벨크로 고정",band_pt,side,ly_band)
+    bpy.ops.render.render(write_still=True)
+    for note in closeup_notes:
+        bpy.data.objects.remove(note, do_unlink=True)
+
+    for item in hero_overlays:
+        item.hide_render=False
+    for item in ble_geometry:
+        item.hide_render=False
+    scene.camera=hero
+    scene.render.filepath=OUT_HERO
+    scene.render.resolution_x=1800
+    scene.render.resolution_y=1012
+    bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND)
+    os.makedirs(WEB_ASSET_DIR, exist_ok=True)
+    for source, name in ((OUT_HERO,"med-core-overview.png"),
+                         (OUT_WEARER,"med-core-patch-closeup.png"),
+                         (OUT_DETAIL,"med-core-patch-stack.png")):
+        shutil.copy2(source, os.path.join(WEB_ASSET_DIR,name))
+    print("Scene:",OUT_BLEND)
+    print("Hero render:",OUT_HERO)
+    print("Patch detail:",OUT_DETAIL)
+    # Web viewer focus targets (glTF is Y-up: x, z, -y) for src/model-viewer.js.
+    c=wearable["center"]
+    print("Focus patch (glTF):",[round(c.x,3),round(c.z,3),round(-c.y,3)])
+    print("Focus stack (glTF):",[round(stack["x"],3),round(stack["z"],3),.02])
+
+
+if __name__=="__main__":
+    main()

@@ -13,7 +13,7 @@
   <header class="top">
     <a class="brand" href="#flow"><span class="mark" aria-hidden="true">M</span>MED-CORE <span class="sub">9조</span></a>
     <nav aria-label="주요 메뉴">
-      <a href="#stage1">훈련 전</a><a href="#stage2">훈련 중</a><a href="#stage3">보고·환류</a><a href="#market">확장</a><a class="nav-materials" href="#materials">자료</a>
+      <a href="#stage1">훈련 전</a><a href="#stage2">훈련 중</a><a href="#stage3">보고·환류</a><a href="#market">확장</a><a class="nav-model" href="#model">3D 모델</a><a class="nav-materials" href="#materials">자료</a>
     </nav>
     <span class="flag">시연용 가상 데이터</span>
   </header>
@@ -64,6 +64,77 @@
           <p class="loop"><span aria-hidden="true">↺</span> 3단계의 위험 지도가 다음 훈련의 1단계 기준을 다시 맞춥니다</p>
         </figure>
         <p class="scope">근무표와 훈련일정은 피로도 가중치와 경고 기준을 보정하는 입력으로만 씁니다. 근무를 편성하는 기능은 넣지 않습니다.</p>
+      </div>
+    </section>
+
+    <section class="band alt" id="model" aria-labelledby="modelTitle">
+      <div class="wrap">
+        <div class="head">
+          <p class="kick">BLENDER · INTERACTIVE 3D</p>
+          <h2 id="modelTitle">시연용 MVP를 여러 각도에서 확인합니다</h2>
+          <p>모델을 드래그해 회전하고 휠이나 핀치로 확대·축소할 수 있습니다. 시점 버튼으로 전신, 위팔 패치, 센서 스택, 현장 단말을 바로 살펴보세요.</p>
+        </div>
+
+        <div class="model-layout">
+          <article class="card model-viewer-card">
+            <div class="model-topline">
+              <span class="model-chip">MED-CORE · 3D MVP</span>
+              <span class="model-state" id="modelState" role="status" aria-live="polite">3D 모델 불러오는 중</span>
+            </div>
+            <model-viewer id="medcoreModel" src="/model-assets/med-core-system.glb" poster="/model-assets/med-core-overview.png" alt="위팔 생체 패치, 센서 분해 스택, 분대장 엣지 단말을 포함한 MED-CORE 시연 모델" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0.7" exposure="1.05" camera-orbit="25deg 75deg 7.5m" camera-target="0.15m 0.95m 0m" field-of-view="30deg">
+              <div class="model-progress" slot="progress-bar"></div>
+            </model-viewer>
+            <div class="model-controls-block">
+              <div class="model-control-label">각도</div>
+              <div class="model-control-row" role="group" aria-label="모델 시점 선택">
+                <button class="model-control" type="button" data-angle="front" aria-pressed="true">정면</button>
+                <button class="model-control" type="button" data-angle="left" aria-pressed="false">좌측</button>
+                <button class="model-control" type="button" data-angle="right" aria-pressed="false">우측</button>
+                <button class="model-control" type="button" data-angle="back" aria-pressed="false">후면</button>
+                <button class="model-control" type="button" data-angle="top" aria-pressed="false">상단</button>
+                <button class="model-control" id="modelAutoRotate" type="button" aria-pressed="false">자동 회전</button>
+                <button class="model-control" id="modelReset" type="button">초기 시점</button>
+              </div>
+              <div class="model-control-label">구성 요소</div>
+              <div class="model-control-row" role="group" aria-label="살펴볼 구성 요소 선택">
+                <button class="model-control focus-control" type="button" data-focus="system" aria-pressed="true">전체 시스템</button>
+                <button class="model-control focus-control" type="button" data-focus="soldier" aria-pressed="false">착용 병사</button>
+                <button class="model-control focus-control" type="button" data-focus="patch" aria-pressed="false">위팔 패치</button>
+                <button class="model-control focus-control" type="button" data-focus="stack" aria-pressed="false">센서 분해도</button>
+                <button class="model-control focus-control" type="button" data-focus="terminal" aria-pressed="false">현장 단말</button>
+              </div>
+            </div>
+          </article>
+
+          <aside class="card model-inspector" aria-live="polite">
+            <span class="evidence-tag simulated">시연용 3D 콘셉트</span>
+            <h3 id="modelFocusTitle">전체 시스템</h3>
+            <p id="modelFocusDescription" class="model-focus-description">전술 생체 패치, 패치 센서 스택, 분대장 엣지 단말을 한 장면에 배치했습니다.</p>
+            <dl class="model-specs">
+              <div><dt>패치 크기</dt><dd>50 × 35 mm 컨셉</dd></div>
+              <div><dt>센서 구성</dt><dd>DHF T1/T2 · PPG · IMU</dd></div>
+              <div><dt>데이터 흐름</dt><dd>패치 → BLE → 로컬 엣지</dd></div>
+              <div><dt>상태</dt><dd>렌더 기반 시각 목업</dd></div>
+            </dl>
+            <p class="model-disclaimer">모델의 수치·알림은 시연값입니다. 실제 센서 측정, 통신, AI 판단 또는 KCMVP 인증을 구현한 장비가 아닙니다. 패치 위치 표시는 보기 쉽게 의복 바깥에 둔 개념 표현이며, 실제 접촉면은 피부측을 전제로 합니다.</p>
+            <a class="btn model-download" href="/model-assets/med-core-system.glb" download>3D 모델(GLB) 저장</a>
+          </aside>
+        </div>
+
+        <div class="model-gallery" aria-label="3D 모델 참고 렌더">
+          <article class="card model-gallery-card">
+            <img src="/model-assets/med-core-patch-closeup.png" alt="병사 위팔에 표시한 패치 착용 위치 확대 렌더" loading="lazy" />
+            <div><h3>위팔 패치 위치</h3><p>전신 모델에서 부착 위치를 확대한 렌더</p><button class="text-button" type="button" data-focus="patch">3D에서 보기 ↗</button></div>
+          </article>
+          <article class="card model-gallery-card">
+            <img src="/model-assets/med-core-patch-stack.png" alt="온도 센서, PPG, IMU, MCU/BLE, 배터리, 점착층으로 나눈 패치 분해도" loading="lazy" />
+            <div><h3>패치 센서 스택</h3><p>센서와 전자부, 피부 접촉층의 분해 개념</p><button class="text-button" type="button" data-focus="stack">3D에서 보기 ↗</button></div>
+          </article>
+          <article class="card model-gallery-card">
+            <img src="/model-assets/med-core-overview.png" alt="병사, 생체 패치 분해도, 분대장 엣지 단말로 구성된 MED-CORE 시스템" loading="lazy" />
+            <div><h3>통합 시스템</h3><p>착용 장비와 로컬 엣지 단말 구성</p><button class="text-button" type="button" data-focus="system">전체 보기 ↗</button></div>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -492,6 +563,8 @@
   </footer>
 
   <script type="module" src="src/app.js"></script>
+  <script type="module" src="vendor/model-viewer/model-viewer-4.4.0.min.js"></script>
+  <script type="module" src="src/model-viewer.js"></script>
   <script type="module" src="src/evidence.js"></script>
 </body>
 </html>

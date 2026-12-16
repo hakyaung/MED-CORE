@@ -47,6 +47,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: -.03em; line-heigh
 .sub { color: var(--dim); font-weight: 500; }
 .top nav { display: flex; gap: 22px; margin-left: auto; color: var(--muted); font-size: 14px; }
 .top nav a:hover { color: var(--accent-ink); }
+.top nav a.nav-model { padding: 5px 12px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-weight: 700; }
 .flag { padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
 
 /* 공통 */
@@ -198,6 +199,58 @@ tr:last-child td { border-bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+
+/* Blender 3D model viewer */
+.model-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, .75fr); gap: 18px; align-items: stretch; }
+.model-viewer-card { overflow: hidden; padding: 12px; }
+.model-topline { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 6px 10px; }
+.model-chip { padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+.model-state { color: var(--dim); font-size: 12px; }
+#medcoreModel { display: block; width: 100%; height: min(66vh, 620px); min-height: 420px; border-radius: 13px; background: radial-gradient(ellipse at 52% 42%, #fffdf9 0, #f1e5d7 88%); --poster-color: #f4ebdf; }
+#medcoreModel::part(default-progress-bar) { height: 4px; background: var(--accent); }
+.model-controls-block { padding: 12px 6px 4px; }
+.model-control-label { margin: 3px 0 7px; color: var(--dim); font-size: 12px; font-weight: 700; }
+.model-control-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.model-control { min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; transition: background .16s, border-color .16s, color .16s; }
+.model-control:hover { border-color: #e9c4a6; color: var(--accent-ink); }
+.model-control[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.model-control:focus-visible { outline-offset: 3px; }
+.model-inspector { display: flex; flex-direction: column; align-items: flex-start; }
+.model-inspector h3 { margin-top: 12px; font-size: 22px; }
+.model-focus-description { margin: 8px 0 0; color: var(--muted); }
+.model-specs { display: grid; width: 100%; gap: 0; margin: 18px 0 0; border-top: 1px solid var(--line); }
+.model-specs div { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.model-specs dt { color: var(--dim); }
+.model-specs dd { margin: 0; color: var(--ink); font-weight: 700; }
+.model-disclaimer { margin: 14px 0 16px; color: var(--dim); font-size: 12px; line-height: 1.6; }
+.model-download { margin-top: auto; }
+.model-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.model-gallery-card { display: flex; flex-direction: column; gap: 14px; overflow: hidden; padding: 12px; }
+.model-gallery-card img { display: block; width: 100%; height: 190px; border-radius: 11px; background: var(--sand); object-fit: cover; }
+.model-gallery-card h3 { font-size: 17px; }
+.model-gallery-card p { min-height: 44px; margin: 5px 0 8px; color: var(--muted); font-size: 13px; }
+.text-button { padding: 0; border: 0; background: none; color: var(--accent-ink); font-size: 13px; font-weight: 800; cursor: pointer; }
+.text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .model-layout { grid-template-columns: minmax(0, 1fr); }
+  .model-inspector { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: 22px; }
+  .model-inspector > .evidence-tag, .model-inspector > h3, .model-inspector > .model-focus-description { grid-column: 1 / -1; }
+  .model-specs { grid-column: 1; }
+  .model-disclaimer { grid-column: 2; grid-row: 4; align-self: start; }
+  .model-download { grid-column: 2; grid-row: 5; align-self: end; }
+  .model-gallery-card img { height: 160px; }
+}
+@media (max-width: 600px) {
+  #medcoreModel { height: 420px; min-height: 360px; }
+  .model-gallery { grid-template-columns: minmax(0, 1fr); }
+  .model-gallery-card { display: grid; grid-template-columns: minmax(100px, .9fr) minmax(0, 1.1fr); align-items: center; gap: 12px; }
+  .model-gallery-card img { height: 132px; }
+  .model-gallery-card p { min-height: 0; }
+  .model-inspector { display: flex; }
+  .model-disclaimer { margin-bottom: 12px; }
+  .model-control { min-height: 40px; padding-inline: 10px; }
 }
 
 /* 근거 자료 탭 */

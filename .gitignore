@@ -4,3 +4,6 @@ node_modules/
 .vercel/
 .DS_Store
 Thumbs.db
+video/blender/_portable/
+video/blender-5.2.5-windows-x64.zip
+video/blender/*.blend1
