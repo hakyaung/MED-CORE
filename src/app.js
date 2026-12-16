@@ -1,7 +1,9 @@
 // 화면: 파이프라인 결과를 그리기만 합니다. 계산은 모두 src/pipeline 에 있습니다.
 import { areas, forecast, pastRiskMap, sensorStream, soldiers, trainingPlan as plan } from "./data/sample-unit.js";
 import { clock, hourAt, runPipeline, segmentAt, wbgtAt } from "./pipeline/index.js";
-import { agentStatus, askAgent } from "./agent-client.js";
+import { agentStatus, askAgent, fetchReport } from "./agent-client.js";
+import { buildCard, cardFileName, emptyCard } from "./report/card.js";
+import { renderCard } from "./report/card-view.js";
 
 {
   const $ = id => document.getElementById(id);
@@ -93,25 +95,22 @@ import { agentStatus, askAgent } from "./agent-client.js";
   // 3단계: SBAR·모의 전송·위험 지도·환류
   function drawStage3(r) {
     const sb = r.sbar;
+    const ai = aiFor(r);
+    $("paper").innerHTML = renderCard(currentCard(r));
     if (!sb) {
-      $("sbarMeta").textContent = "경고 이상 상황이 아직 없습니다";
-      $("sbar").classList.remove("ai");
+      $("sbarMeta").textContent = "경고 이상 상황이 아직 없습니다 · 시각을 13시 이후로 옮겨 보세요";
       $("sbarAiNote").textContent = "";
-      $("sbar").innerHTML = `<p class="empty">경고가 뜨면 생체 추세와 처치 내역으로 SBAR 초안이 자동으로 채워집니다. 시각을 13시 이후로 옮겨 보세요.</p>`;
     } else {
-      const ai = state.aiSbar && state.aiSbar.key === sbarKey(r) ? state.aiSbar : null;
-      const src = ai ? ai.result : sb;
       $("sbarMeta").textContent = ai
-        ? `${sb.id} · ${sb.time} 기준 · AI 에이전트 정리(${ai.model}) · 보내기 전 확인`
+        ? `${sb.id} · ${sb.time} 기준 · AI 에이전트 정리(${ai.model}) + 근거 ${ai.sources.filter(s => s.cited).length}건 · 보내기 전 확인`
         : `${sb.id} · ${sb.time} 기준 규칙 템플릿 자동 작성 · 보내기 전 확인`;
-      const rows = [["S", "상황", src.S], ["B", "배경", src.B], ["A", "평가", src.A], ["R", "요청", src.R]];
-      $("sbar").classList.toggle("ai", Boolean(ai));
-      $("sbar").innerHTML = rows.map(([k, label, text]) => `<dt>${k}<small>${label}</small></dt><dd>${esc(text)}</dd>`).join("");
-      if (ai) $("sbarAiNote").textContent = "AI 정리본입니다. 수치와 처치 내역을 확인한 뒤 보내세요.";
+      if (ai) $("sbarAiNote").textContent = "AI 정리본입니다. 수치·처치 내역과 근거 문서를 확인한 뒤 보내세요.";
       else if (state.aiSbar) $("sbarAiNote").textContent = "시각이나 처치 기록이 바뀌어 규칙 템플릿으로 돌아왔습니다. 필요하면 AI로 다시 정리하세요.";
     }
-    $("sendBtn").disabled = !sb;
-    $("sbarAiBtn").disabled = !sb;
+    $("rag").innerHTML = ai && ai.sources.length
+      ? ai.sources.map(s => `<li class="${s.cited ? "cited" : ""}"><b>[${esc(s.id)}] ${esc(s.title)} › ${esc(s.section)}</b><small>검색 점수 ${s.score}${s.cited ? " · 카드에 인용" : ""} · ${esc(s.excerpt)}…</small></li>`).join("")
+      : `<li class="empty">AI로 SBAR 정리를 누르면 지침 5종(온열질환 현장 대응, SBAR 작성 기준, 개인카드 작성 요령, 후송·인계, 혹서기 예방)에서 찾은 항목이 점수와 함께 여기에 나옵니다.</li>`;
+    for (const id of ["sendBtn", "sbarAiBtn", "pdfBtn", "docxBtn"]) $(id).disabled = !sb;
     const sent = state.sent && sb && state.sent.id === sb.id ? state.sent.rows : [];
     $("sent").innerHTML = sent.map(s => `<li>모의 전송 완료 · ${esc(s.at)} · ${esc(s.to)} (${esc(s.purpose)})</li>`).join("") +
       (sent.length ? `<li>두 곳이 같은 시각에 같은 보고를 받았습니다. 실제 통신은 하지 않았습니다.</li>` : "");
@@ -133,6 +132,33 @@ import { agentStatus, askAgent } from "./agent-client.js";
   }
 
   const sbarKey = r => `${r.sbar.id}|${r.sbar.time}|${(state.actions[r.sbar.id] || []).join(",")}`;
+  const aiFor = r => (r.sbar && state.aiSbar && state.aiSbar.key === sbarKey(r) ? state.aiSbar : null);
+
+  function currentCard(r) {
+    if (!r.sbar) return emptyCard(plan);
+    const ai = aiFor(r);
+    const soldier = soldiers.find(s => s.id === r.focus.id);
+    return buildCard({ r, plan, forecast, profile: soldier?.profile, readings: streams[r.focus.id], ai: ai?.result, model: ai?.model, sources: ai?.sources || [] });
+  }
+
+  async function download(format, btn) {
+    const card = currentCard(run());
+    await busy(btn, "만드는 중…", async () => {
+      try {
+        const blob = await fetchReport(format, card);
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = cardFileName(card, format);
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        $("sbarAiNote").textContent = `${a.download} 파일을 내려받았습니다.`;
+      } catch (err) {
+        $("sbarAiNote").textContent = err.message;
+      }
+    });
+  }
 
   // AI 에이전트에 넘길 값: 파이프라인이 계산한 구조화 데이터만 보냅니다.
   function briefingPayload(prepared) {
@@ -223,7 +249,9 @@ import { agentStatus, askAgent } from "./agent-client.js";
     const out = $("briefOut");
     try {
       const data = await askAgent("briefing", briefingPayload(run().prepared));
-      out.innerHTML = `<span class="ai-tag">AI 에이전트 · ${esc(data.model)}</span><p>${esc(data.result.summary)}</p><ul>${data.result.points.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
+      const cited = (data.sources || []).filter(s => s.cited);
+      out.innerHTML = `<span class="ai-tag">AI 에이전트 · ${esc(data.model)}</span><p>${esc(data.result.summary)}</p><ul>${data.result.points.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` +
+        (cited.length ? `<p class="ai-src">근거(RAG): ${cited.map(s => `[${esc(s.id)}] ${esc(s.title)} › ${esc(s.section)}`).join(" · ")}</p>` : "");
     } catch (err) {
       out.innerHTML = `<p class="err">${esc(err.message)}</p><p>위 규칙 기반 계산 결과는 AI 없이도 그대로 쓸 수 있습니다.</p>`;
     }
@@ -234,12 +262,14 @@ import { agentStatus, askAgent } from "./agent-client.js";
     $("sbarAiNote").textContent = "";
     try {
       const data = await askAgent("sbar", sbarPayload(r));
-      state.aiSbar = { key: sbarKey(r), result: data.result, model: data.model };
+      state.aiSbar = { key: sbarKey(r), result: data.result, model: data.model, sources: data.sources || [] };
     } catch (err) {
       $("sbarAiNote").textContent = `${err.message} 규칙 템플릿 보고서는 그대로 쓸 수 있습니다.`;
     }
     drawStage3(run());
   }));
+  $("pdfBtn").addEventListener("click", () => download("pdf", $("pdfBtn")));
+  $("docxBtn").addEventListener("click", () => download("docx", $("docxBtn")));
   agentStatus().then(s => {
     const el = $("aiState");
     el.classList.toggle("on", Boolean(s.ready));

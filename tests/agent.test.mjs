@@ -57,7 +57,7 @@ test("가상 데이터는 지시가 아닌 값으로 넘긴다", () => {
 test("모델 응답이 형식에 맞지 않으면 오류로 처리한다", () => {
   assert.throws(() => parseReply("sbar", "그냥 문장"), /해석하지 못했습니다/);
   assert.throws(() => parseReply("briefing", '{"points": []}'), /요약이 없습니다/);
-  assert.deepEqual(parseReply("briefing", '```json\n{"summary":"요약","points":["하나"]}\n```'), { summary: "요약", points: ["하나"] });
+  assert.deepEqual(parseReply("briefing", '```json\n{"summary":"요약","points":["하나"]}\n```'), { summary: "요약", points: ["하나"], citations: [] });
 });
 
 test("OPENAI_BASE_URL만 바꾸면 온프레미스 모델 서버로 간다", async () => {

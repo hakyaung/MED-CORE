@@ -1,4 +1,4 @@
-// 로컬 미리보기 서버. 정적 파일과 /api/agent 를 Vercel과 같은 방식으로 제공합니다.
+// 로컬 미리보기 서버. 정적 파일과 /api/agent, /api/report 를 Vercel과 같은 방식으로 제공합니다.
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, resolve, sep } from "node:path";
@@ -9,7 +9,10 @@ for (const name of [".env.local", ".env"]) {
   const file = resolve(root, name);
   if (existsSync(file) && typeof process.loadEnvFile === "function") process.loadEnvFile(file);
 }
-const { GET, POST } = await import("../api/agent.js");
+const routes = {
+  "/api/agent": () => import("../api/agent.js"),
+  "/api/report": () => import("../api/report.js"),
+};
 
 const port = Number(process.env.PORT || 4173);
 const types = {
@@ -23,7 +26,7 @@ const types = {
   ".md": "text/markdown; charset=utf-8",
 };
 
-async function api(req, res) {
+async function api(req, res, mod) {
   const chunks = [];
   for await (const c of req) chunks.push(c);
   const request = new Request(`http://${req.headers.host}${req.url}`, {
@@ -31,7 +34,7 @@ async function api(req, res) {
     headers: req.headers,
     body: req.method === "POST" ? Buffer.concat(chunks) : undefined,
   });
-  const handler = req.method === "POST" ? POST : req.method === "GET" ? GET : null;
+  const handler = req.method === "POST" ? mod.POST : req.method === "GET" ? mod.GET : null;
   const response = handler ? await handler(request) : new Response("Method not allowed", { status: 405 });
   res.writeHead(response.status, Object.fromEntries(response.headers));
   res.end(Buffer.from(await response.arrayBuffer()));
@@ -44,7 +47,7 @@ createServer(async (req, res) => {
   } catch {
     return res.writeHead(400).end("Bad request");
   }
-  if (path === "/api/agent") return api(req, res).catch(() => res.writeHead(500).end("Server error"));
+  if (Object.hasOwn(routes, path)) return routes[path]().then(mod => api(req, res, mod)).catch(() => res.writeHead(500).end("Server error"));
   if (path.startsWith("/api/") || path.split("/").some(p => p.startsWith("."))) return res.writeHead(404).end("Not found");
 
   let file = resolve(root, "." + path);

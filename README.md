@@ -26,18 +26,20 @@
 - `src/data/sample-unit.js`는 가상 소대 8명, 행군 계획, 예보, 지난 위험 지도와 모의 센서값을 담습니다.
 - `src/app.js`는 결과를 그리기만 합니다. 계산 로직은 파이프라인 모듈에만 둡니다.
 - `api/agent.js`(Vercel 함수)와 `api/_lib/agent.js`가 AI 에이전트입니다. 파이프라인이 계산한 값을 받아 **1단계 훈련 전 브리핑**과 **3단계 SBAR 정리**를 만듭니다. 키는 서버에만 있고 브라우저로 내려가지 않습니다.
+- **RAG**: `knowledge/*.md`(시연용 지침 5종)를 `api/_lib/rag.js`가 항목 단위로 잘라 BM25(한글 2글자 묶음)로 찾습니다. 경고 단계에 맞춰 조치·작성·서식·인계 관점으로 나눠 검색하고, 찾은 항목을 AI에 근거로 넘긴 뒤 AI가 인용한 근거만 문서에 남깁니다. 임베딩 모델이나 외부 검색 서비스를 쓰지 않아 폐쇄망 서버에서도 그대로 돕니다.
+- **응급환자 개인카드**: `src/report/card.js`가 SBAR를 개인카드 서식으로 옮깁니다. 숫자·시각·인원·훈련 정보는 파이프라인 값으로 채우고, AI는 서술 칸(추정 병명, 환자 유형, SBAR, 참고사항)만 씁니다. `api/report.js`가 같은 카드를 PDF(A4 한 장)와 Word(.docx) 파일로 만듭니다.
 - 근무표와 훈련일정은 피로도 가중치와 경고 기준 보정용 **입력**으로만 씁니다. 근무 편성 기능은 범위 밖입니다.
 
 자세한 설계는 [docs/pipeline.md](docs/pipeline.md), 발표 대본은 [docs/pitch.md](docs/pitch.md)에 있습니다.
 
 ## 로컬 실행
 
-Node.js 22 이상, 설치할 패키지 없음.
+Node.js 22 이상. 처음 한 번 `npm install`(PDF·Word 생성용 pdf-lib, @pdf-lib/fontkit, docx).
 
 ```bash
 npm run setup:ai   # OpenAI API 키 입력(화면에 표시 안 됨) → .env.local, 원하면 Vercel에도 저장
-npm run dev        # http://127.0.0.1:4173 (정적 화면 + /api/agent)
-npm test           # 파이프라인과 AI 에이전트 테스트(실제 API는 부르지 않음)
+npm run dev        # http://127.0.0.1:4173 (정적 화면 + /api/agent + /api/report)
+npm test           # 파이프라인·RAG·개인카드·PDF/Word 테스트(실제 API는 부르지 않음)
 ```
 
 키가 없어도 화면은 모두 동작하고, AI 버튼만 "키 미설정"으로 안내합니다.
@@ -46,13 +48,15 @@ npm test           # 파이프라인과 AI 에이전트 테스트(실제 API는 
 
 ## Vercel 배포
 
-빌드 단계가 없는 정적 사이트와 함수 하나(`api/agent.js`)입니다. 저장소 루트의 `index.html`이 첫 화면입니다.
+빌드 단계가 없는 정적 사이트와 함수 두 개(`api/agent.js`, `api/report.js`)입니다. `vercel.json`이 `knowledge/`와 글꼴 파일을 함수에 함께 싣습니다. 저장소 루트의 `index.html`이 첫 화면입니다.
 
 1. Vercel에서 **Add New → Project**로 `hakyaung/MED-CORE` 저장소를 가져옵니다.
 2. Framework Preset은 **Other**, Build Command와 Output Directory는 비워 둡니다.
 3. 이후 `main`에 푸시할 때마다 자동으로 다시 배포됩니다.
 
 `vercel.json`에 보안 헤더(CSP 등)가 들어 있고, 브라우저는 외부 스크립트·폰트·API를 쓰지 않습니다.
+
+PDF에는 나눔고딕(`api/_lib/fonts/`, SIL Open Font License, 라이선스 전문 `OFL.txt`)을 필요한 글자만 넣습니다. Word 파일은 받는 PC의 맑은 고딕으로 열립니다.
 
 ### 환경변수
 

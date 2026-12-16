@@ -1,6 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
+  "functions": {
+    "api/agent.js": {
+      "includeFiles": "knowledge/**"
+    },
+    "api/report.js": {
+      "includeFiles": "api/_lib/fonts/**"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

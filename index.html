@@ -143,19 +143,31 @@
         <div class="head">
           <p class="kick">3단계 · 위기·종료 후</p>
           <h2>다시 받아 적지 않고 지통실과 의무대에 같은 보고를 보냅니다</h2>
-          <p>경고가 뜨면 생체 추세, 체크한 처치 내역, 위치·시각·훈련 종류로 SBAR 초안이 채워집니다. 끝난 뒤에는 훈련장·시각별 위험 지도에 쌓여 다음 훈련 지침이 됩니다.</p>
+          <p>경고가 뜨면 생체 추세, 체크한 처치 내역, 위치·시각·훈련 종류로 SBAR가 응급환자 개인카드 서식에 채워지고, PDF·Word로 바로 받을 수 있습니다. 끝난 뒤에는 훈련장·시각별 위험 지도에 쌓여 다음 훈련 지침이 됩니다.</p>
         </div>
-        <div class="cols">
-          <article class="card">
-            <h3>SBAR 보고 초안</h3>
-            <p class="meta" id="sbarMeta"></p>
-            <dl class="sbar" id="sbar"></dl>
+        <article class="card doc-card">
+          <div class="ai-row">
+            <div>
+              <h3>SBAR 보고 문서 · 응급환자 개인카드</h3>
+              <p class="meta" id="sbarMeta"></p>
+            </div>
             <div class="btn-row">
-              <button class="btn" id="sbarAiBtn" type="button">AI로 SBAR 정리</button>
+              <button class="btn" id="sbarAiBtn" type="button">AI로 SBAR 정리 · 근거 검색</button>
+              <button class="btn" id="pdfBtn" type="button">PDF 받기</button>
+              <button class="btn" id="docxBtn" type="button">Word 받기</button>
               <button class="btn dark" id="sendBtn" type="button">지통실·의무대 동시 전송 (모의)</button>
             </div>
-            <p class="note" id="sbarAiNote" aria-live="polite"></p>
-            <ul class="sent" id="sent" aria-live="polite"></ul>
+          </div>
+          <p class="note" id="sbarAiNote" aria-live="polite"></p>
+          <ul class="sent" id="sent" aria-live="polite"></ul>
+          <div class="paper-scroll"><div class="paper" id="paper" aria-label="응급환자 개인카드 미리보기"></div></div>
+        </article>
+        <div class="cols">
+          <article class="card">
+            <h3>AI 근거 검색 · RAG</h3>
+            <p class="meta">부대 지침 문서에서 이 상황에 맞는 항목을 찾아 AI에 함께 넘깁니다. 카드에 쓴 근거는 진하게 표시합니다.</p>
+            <ol class="rag" id="rag"></ol>
+            <p class="note">지침 문서는 저장소의 knowledge/ 폴더에 있는 시연용 요약입니다. 부대 승인 교범으로 바꾸면 검색 대상도 바뀝니다. 검색은 서버 안에서 끝나 외부 검색 서비스를 쓰지 않습니다.</p>
           </article>
           <article class="card">
             <h3>위험 지도 · 훈련장 × 시각</h3>

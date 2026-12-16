@@ -30,3 +30,28 @@ export async function askAgent(task, payload) {
   if (!res.ok) throw new Error(data.error || `AI 호출 실패(${res.status})`);
   return data;
 }
+
+// 응급환자 개인카드를 PDF 또는 Word(docx) 파일로 받아 옵니다.
+export async function fetchReport(format, card) {
+  let res;
+  try {
+    res = await fetch("/api/report", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ format, card }),
+      signal: AbortSignal.timeout(60000),
+    });
+  } catch {
+    throw new Error("문서 서버에 연결하지 못했습니다.");
+  }
+  if (!res.ok) {
+    let msg = `문서 만들기 실패(${res.status})`;
+    try {
+      msg = (await res.json()).error || msg;
+    } catch {
+      /* JSON이 아니면 기본 문구 */
+    }
+    throw new Error(msg);
+  }
+  return res.blob();
+}
