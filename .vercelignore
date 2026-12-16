@@ -2,3 +2,4 @@ tests/
 scripts/
 docs/
 .env*
+video/

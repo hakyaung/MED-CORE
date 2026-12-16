@@ -1,0 +1,67 @@
+{
+  "model": "gpt-4o-mini-tts",
+  "voice": "shimmer",
+  "speed": 1.15,
+  "instructions": "You are the narrator of a Korean public-sector presentation video about a military preventive-healthcare AI system. Speak natural, native Seoul-standard Korean with crisp articulation. Tone: calm, confident and trustworthy, warm but not dramatic, like a news-documentary narrator. Pace: brisk and steady, a little faster than normal conversation, with short pauses only at commas and periods. Keep sentence endings level; do not raise the pitch at the end. Read Hangul numbers exactly as written.",
+  "lines": [
+    { "id": "title", "from": 8, "until": 148, "sub": false,
+      "text": "MED-CORE, 국방 예방의료·현장 대응 통합 AI입니다",
+      "say": "메드코어. 국방 예방의료와 현장 대응을 잇는 통합 에이아이입니다." },
+
+    { "id": "problem-a", "from": 172, "until": 292, "sub": false,
+      "text": "기존 체온 패치는 위험해진 뒤에야 울립니다",
+      "say": "기존 체온 패치는, 위험해진 뒤에야 울립니다." },
+    { "id": "problem-b", "from": 296, "until": 389, "sub": false,
+      "text": "MED-CORE는 그 앞과 뒤를 붙였습니다",
+      "say": "메드코어는 그 앞과 뒤를 붙였습니다." },
+
+    { "id": "s1a", "from": 404, "until": 560, "sub": true,
+      "text": "훈련 3주 전, 훈련계획·기상·근무표·위험 이력을 모읍니다",
+      "say": "훈련 삼 주 전, 훈련계획과 기상, 근무표, 위험 이력을 모읍니다." },
+    { "id": "s1b", "from": 566, "until": 740, "sub": true,
+      "text": "장병마다 개인 AI 에이전트가 정상 범위와 경고 기준을 따로 잡습니다",
+      "say": "장병마다 개인 에이아이 에이전트가, 정상 범위와 경고 기준을 따로 잡습니다." },
+    { "id": "s1c", "from": 746, "until": 840, "sub": true,
+      "text": "피로가 누적되면 경고 기준을 낮춥니다",
+      "note": "근무표는 피로도 계산용 입력으로만 사용 — 근무 편성 기능은 넣지 않음",
+      "say": "피로가 누적되면, 경고 기준을 낮춥니다." },
+    { "id": "s1d", "from": 845, "until": 958, "sub": true,
+      "text": "고위험 인원과 시간대를 미리 브리핑합니다",
+      "say": "고위험 인원과 시간대를 미리 브리핑합니다." },
+
+    { "id": "s2a", "from": 968, "until": 1156, "sub": true,
+      "text": "훈련 중에는 생체 패치 신호를 분대장 단말이 그 자리에서 계산합니다",
+      "say": "훈련 중에는, 생체 패치 신호를 분대장 단말이 그 자리에서 계산합니다." },
+    { "id": "s2b", "from": 1160, "until": 1326, "sub": true,
+      "text": "개인 기준선과 최근 30분 추세로, 약 20분 먼저 예측합니다",
+      "say": "개인 기준선과 최근 삼십 분 추세로, 약 이십 분 먼저 예측합니다." },
+    { "id": "s2c", "from": 1332, "until": 1586, "sub": true,
+      "text": "경고와 함께 응급처치를 단계별로 안내하고, 체크한 조치는 그대로 기록됩니다",
+      "say": "경고와 함께 응급처치를 단계별로 안내하고, 체크한 조치는 그대로 기록됩니다." },
+
+    { "id": "s3a", "from": 1604, "until": 1722, "sub": true,
+      "text": "처치 기록은 SBAR 보고서로 자동 정리되고",
+      "say": "처치 기록은 에스바 보고서로 자동 정리되고," },
+    { "id": "s3b", "from": 1728, "until": 1880, "sub": true,
+      "text": "부대 폐쇄망 안에서 지통실과 의무대로 동시에 전송됩니다",
+      "say": "부대 폐쇄망 안에서, 지통실과 의무대로 동시에 전송됩니다." },
+    { "id": "s3c", "from": 1890, "until": 2056, "sub": true,
+      "text": "누적된 경고는 훈련장·시간대별 위험 지도가 되고",
+      "say": "누적된 경고는 훈련장과 시간대별 위험 지도가 되고," },
+    { "id": "s3d", "from": 2060, "until": 2188, "sub": true,
+      "text": "일회성 대처가 아니라 다음 훈련 기준을 바꿉니다",
+      "say": "일회성 대처가 아니라 다음 훈련 기준을 바꿉니다." },
+
+    { "id": "diff", "from": 2204, "until": 2512, "sub": false,
+      "text": "사전 예측, 개인 맞춤 추세 경고, 폐쇄망 안의 논스톱 보고, 데이터 기반 환류 — 기존 패치와 다른 네 가지입니다",
+      "say": "사전 예측. 개인 맞춤 추세 경고. 폐쇄망 안의 논스톱 보고. 그리고 데이터 기반 환류. 기존 패치와 다른 네 가지입니다." },
+
+    { "id": "market", "from": 2532, "until": 2782, "sub": false,
+      "text": "국방에서 먼저 검증하고, 소방·산업 현장의 극한 환경 작업자, 그리고 민간 헬스케어로 넓혀 갑니다",
+      "say": "국방에서 먼저 검증하고, 소방관과 산업 현장 같은 극한 환경 작업자, 그리고 민간 헬스케어로 넓혀 갑니다." },
+
+    { "id": "outro", "from": 2802, "until": 2964, "sub": false,
+      "text": "AI는 판단을 돕고, 결정은 의무 인력과 지휘관이 합니다",
+      "say": "에이아이는 판단을 돕고, 결정은 의무 인력과 지휘관이 합니다." }
+  ]
+}

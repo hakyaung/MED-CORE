@@ -1,0 +1,27 @@
+{
+  "name": "medcore-video",
+  "private": true,
+  "version": "1.0.0",
+  "description": "MED-CORE 국방 예방의료 파이프라인 3D 시각화 영상 (Remotion + Three.js)",
+  "scripts": {
+    "studio": "remotion studio",
+    "still": "remotion still MedCore out/still.png",
+    "render": "remotion render MedCore out/MED-CORE_3D.mp4",
+    "audio": "node scripts/make-audio.mjs",
+    "tts": "node scripts/make-tts.mjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "@remotion/cli": "4.0.550",
+    "@remotion/three": "4.0.550",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/three": "0.187.0",
+    "typescript": "5.9.3"
+  }
+}

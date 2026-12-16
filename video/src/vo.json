@@ -1,0 +1,92 @@
+{
+  "model": "gpt-4o-mini-tts",
+  "voice": "shimmer",
+  "speed": 1.15,
+  "clips": {
+    "title": {
+      "hash": "7c08b97229ba",
+      "seconds": 4.372,
+      "frames": 132
+    },
+    "problem-a": {
+      "hash": "a4ae03bb7f9c",
+      "seconds": 3.288,
+      "frames": 99
+    },
+    "problem-b": {
+      "hash": "7c816cf004b4",
+      "seconds": 3.009,
+      "frames": 91
+    },
+    "s1a": {
+      "hash": "c8958e7110e3",
+      "seconds": 5.227,
+      "frames": 157
+    },
+    "s1b": {
+      "hash": "1cc8043c12fe",
+      "seconds": 5.717,
+      "frames": 172
+    },
+    "s1c": {
+      "hash": "0c1386a3c0c5",
+      "seconds": 3.168,
+      "frames": 96
+    },
+    "s1d": {
+      "hash": "b951478ba033",
+      "seconds": 3.731,
+      "frames": 112
+    },
+    "s2a": {
+      "hash": "557405cfe689",
+      "seconds": 6.206,
+      "frames": 187
+    },
+    "s2b": {
+      "hash": "a5c38941b7de",
+      "seconds": 5.302,
+      "frames": 160
+    },
+    "s2c": {
+      "hash": "67613f74783b",
+      "seconds": 5.771,
+      "frames": 174
+    },
+    "s3a": {
+      "hash": "1cd1a775d0d0",
+      "seconds": 3.319,
+      "frames": 100
+    },
+    "s3b": {
+      "hash": "cb2b42c1d9cb",
+      "seconds": 4.304,
+      "frames": 130
+    },
+    "s3c": {
+      "hash": "c2a5d72aeb91",
+      "seconds": 4.348,
+      "frames": 131
+    },
+    "s3d": {
+      "hash": "56ced2ef7f82",
+      "seconds": 3.722,
+      "frames": 112
+    },
+    "diff": {
+      "hash": "4547d88972bf",
+      "seconds": 8.999,
+      "frames": 270
+    },
+    "market": {
+      "hash": "c9983b6195da",
+      "seconds": 8.111,
+      "frames": 244
+    },
+    "outro": {
+      "hash": "2523c7224d4c",
+      "seconds": 5.046,
+      "frames": 152
+    }
+  }
+}
