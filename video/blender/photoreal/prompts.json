@@ -1,0 +1,44 @@
+[
+ {
+  "output": "med-core-photoreal-overview.png",
+  "name": "overview",
+  "image": "work/base/base-overview.png",
+  "size": "1536x1024",
+  "prompt": "Turn this 3D render into a photorealistic studio product photograph. Keep exactly the same composition, framing, camera angle, scale and placement of every object. Left: a young soldier in a uniform with a generic two-tone desert-tan camouflage of soft irregular blotches (not a digital or pixel pattern, not any specific national or service pattern) with a tan plate carrier, pouches, helmet and dark goggles, standing relaxed, facing the camera; high on his upper arm, just below the shoulder, a small rectangular window is cut out of the sleeve fabric, and through it a thin dark elastic strap is visible lying on the skin under the sleeve; the strap is under the sleeve, not worn over it like an armband. Center: an exploded view of one small wearable sensor patch with its layers floating in a vertical column, top to bottom: a light-blue soft silicone top cover with a small white recessed mark, a slim dark battery cell, a blue-grey electronics board with an optical sensor and small chips, a dark grey thermal layer with two small copper-orange temperature points joined by a thin trace, and a white housing base with a round optical window and grey fabric strap slots on both ends; thin metal alignment pins between layers. Right: a rugged dark-grey handheld field terminal standing upright, its screen showing an abstract dark UI with an orange alert bar and a green trend line. Realistic materials: matte injection-molded plastic, soft-touch silicone, woven nylon webbing, cotton ripstop uniform fabric, real skin. Soft diffused studio lighting from the upper left, seamless warm light-grey backdrop that darkens toward the top, soft contact shadows on the floor, everything in focus. No readable text, no labels, no captions, no logos, no flags, no unit insignia, no watermark."
+ },
+ {
+  "output": "(first pass)",
+  "name": "closeup",
+  "image": "work/base/base-closeup.png",
+  "size": "1024x1024",
+  "prompt": "Turn this 3D render into a photorealistic macro photograph. Keep exactly the same composition, framing, camera angle, scale and placement. It shows the back of a person's upper arm, high on the triceps just below the shoulder, seen from behind. The arm wears a desert-tan cotton ripstop uniform sleeve; a horizontal band-shaped window is cut out of the sleeve with clean, slightly frayed fabric edges, revealing bare skin underneath. On the skin sits a small light-blue rounded-rectangle wearable sensor patch (about 50 x 35 mm, low profile, soft silicone with a small recessed white mark). A dark slate-grey elastic nylon strap is threaded through a slot on each end of the patch, wraps flat around the arm, and closes with a lighter grey velcro tab on the outer side of the arm. The strap lies under the sleeve fabric outside the window. Realistic skin with pores and fine hair, realistic fabric weave and stitching, soft natural daylight, shallow depth of field with the patch in sharp focus. No readable text, no labels, no captions, no logos, no watermark."
+ },
+ {
+  "output": "med-core-photoreal-patch-closeup.png",
+  "name": "closeup-fix",
+  "image": "work/out/closeup-<first pass>.png",
+  "size": "1024x1024",
+  "prompt": "Edit this photo minimally. Right now bare skin shows below the open window in the sleeve (the lower middle of the image, from the lower stitched edge of the window down to the bottom of the frame). Cover that whole lower area with the same desert-tan ripstop sleeve fabric, continuous and unbroken down to the bottom edge of the frame, with natural folds, so that skin is visible only inside the narrow horizontal window around the strap and patch. The window keeps its stitched edges on top and bottom. Keep everything else exactly as it is: the light-blue patch, the slate-grey strap, the grey velcro tab, the skin inside the window, the lighting, framing and background. No text, no labels."
+ },
+ {
+  "output": "med-core-photoreal-patch-stack.png",
+  "name": "stack",
+  "image": "work/base/base-stack.png",
+  "size": "1536x1024",
+  "prompt": "Turn this 3D render into a photorealistic exploded-view product photograph of a small wearable medical sensor patch, like a high-end hardware teardown shot. Keep exactly the same composition, framing, camera angle, scale, order and spacing of the layers. Layers float in a centered vertical column, top to bottom: a light-blue soft silicone top cover with a small white recessed mark; a slim dark lithium-polymer pouch cell with a small white safety label; a blue-grey printed circuit board with a small square microcontroller chip, a round optical heart-rate sensor with green LEDs and a photodiode, a tiny motion sensor chip and gold contacts; a dark grey thermal barrier layer with two small copper-orange temperature sensor points joined by a thin trace; and at the bottom a white injection-molded housing base with a round optical window and a temperature window on its face, with grey woven elastic strap pieces passing through slots on both ends. Thin brushed-metal alignment pins between layers. Realistic materials and fine detail: PCB solder mask texture, silkscreen-free components, matte plastic, soft silicone, nylon webbing. Dark warm-brown seamless studio backdrop with a soft gradient, soft key light from the upper left, subtle rim light, gentle shadows, everything in focus. No readable text, no labels, no callouts, no logos, no watermark."
+ },
+ {
+  "output": "(first pass)",
+  "name": "flow",
+  "image": "work/base/base-flow.png",
+  "size": "1536x1024",
+  "prompt": "Turn this 3D render into a photorealistic high-oblique aerial drone photograph of a small military field training site in warm late-afternoon light. Keep exactly the same composition, framing, camera angle, scale and placement of every element. On the left, a soldier in desert-tan camouflage with helmet stands on a patch of sandy ground next to a rugged handheld field terminal on a small stand. In the middle, a black server rack cabinet stands on a concrete pad. At upper right, a single-storey command post building with a flat grey roof, a satellite dish and a radio antenna mast with a small light. At lower right, a single-storey battalion medical aid station with a terracotta-orange roof and an orange cross on a white round plate on its wall, with a white military ambulance with an orange stripe parked beside it. Conifer trees are scattered over short dry grass on a large round field. Over the whole site, a faint translucent orange holographic wireframe dome rises from a thin glowing orange ring on the ground, showing a closed private network; thin glowing teal light trails arc from the terminal to the server and from the server to the roofs of both buildings. Realistic textures, real vegetation, natural shadows, slight atmospheric haze. Signs on the buildings stay blank. No readable text, no labels, no captions, no logos, no flags, no red cross emblem, no watermark."
+ },
+ {
+  "output": "med-core-photoreal-report-flow.png",
+  "name": "flow-fix",
+  "image": "work/out/flow-<first pass>.png",
+  "size": "1536x1024",
+  "prompt": "Edit this photo minimally. Replace the short, broken teal light-trail segments between the handheld terminal on its small stand (left of center) and the black server cabinet with one continuous, smooth, thin glowing teal arc that starts at the top of the terminal and ends at the top of the server cabinet. Keep the two teal arcs from the server to the roofs of the two buildings exactly as they are. Keep everything else identical: soldier, terminal, server, buildings, ambulance, trees, the orange wireframe dome and ground ring, lighting and framing. No text, no labels."
+ }
+]
