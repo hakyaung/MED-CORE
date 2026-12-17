@@ -231,7 +231,61 @@ export function drawTablet(ctx: CanvasRenderingContext2D, s: TabletState) {
   });
 }
 
-// ───────── SBAR 보고서 ─────────
+// ───────── 응급환자 개인카드 ─────────
+// MED-CORE/docs/응급환자개인카드_MC-20260721-A03-1315.pdf 1쪽을 그대로 이미지로 쓴 것(public/emergency-card.png).
+export const CARD_DOC = { w: 1272, h: 1794 };
+const CARD_PAGE = { x: 16, y: 12, w: 1240, h: 1754 };
+/** 카드 안 SBAR 칸 위치 (페이지 대비 비율) */
+const CARD_SBAR = { x0: 0.19, y0: 0.292, x1: 0.93, y1: 0.441 };
+
+/**
+ * reveal 0→1: 위에서부터 카드가 채워짐 · mark 0→1: SBAR 칸 강조
+ */
+export function drawCard(ctx: CanvasRenderingContext2D, img: CanvasImageSource | null, reveal: number, mark: number) {
+  const { x, y, w, h } = CARD_PAGE;
+  ctx.save();
+  ctx.shadowColor = "rgba(74,52,34,0.28)";
+  ctx.shadowBlur = 26;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  if (!img) return;
+  const r = clamp(reveal);
+  const edge = y + h * r;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, edge - y);
+  ctx.clip();
+  ctx.drawImage(img, x, y, w, h);
+  ctx.restore();
+  if (r > 0 && r < 1) {
+    // 아직 채워지지 않은 칸: 옅은 줄
+    ctx.fillStyle = "#efe7dc";
+    for (let yy = edge + 40; yy < y + h - 60; yy += 70) ctx.fillRect(x + 90, yy, w - 180 - ((yy * 7) % 260), 16);
+    ctx.fillStyle = C.accent;
+    ctx.fillRect(x + 60, edge - 5, w - 120, 10);
+  }
+  if (mark > 0) {
+    const bx = x + w * CARD_SBAR.x0;
+    const by = y + h * CARD_SBAR.y0;
+    const bw = w * (CARD_SBAR.x1 - CARD_SBAR.x0);
+    const bh = h * (CARD_SBAR.y1 - CARD_SBAR.y0);
+    ctx.save();
+    ctx.globalAlpha = mark;
+    ctx.fillStyle = "rgba(226,128,77,0.10)";
+    rr(ctx, bx, by, bw, bh, 18);
+    ctx.fill();
+    ctx.strokeStyle = C.accent;
+    ctx.lineWidth = 9;
+    rr(ctx, bx, by, bw, bh, 18);
+    ctx.stroke();
+    pill(ctx, "SBAR 자동 정리", bx + bw - 330, by - 14, 40, "#fff", C.accent);
+    ctx.restore();
+  }
+}
+
+// ───────── SBAR 보고서 (이전 버전, 지금은 응급환자 개인카드를 씀) ─────────
 export const SBAR_DOC = { w: 900, h: 1000 };
 const SBAR_COLORS = [C.accent, C.watch, C.ok, C.warn];
 

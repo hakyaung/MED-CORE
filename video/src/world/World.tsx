@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
-import { useCurrentFrame } from "remotion";
-import { C } from "../timeline";
+import { C, useStoryFrame } from "../timeline";
 import { clamp, easeIn, easeInOut, easeOut, easeOutBack, lerp, lerp3, prog, pulse, saw, win } from "../lib/anim";
 import { BASE_CENTER, ISLAND, ROCKS, STEEP_FROM, TREES, heightAt, routeAt, routeRibbon } from "./terrain";
 import { CORE, FOCUS_ROUTE_POS, HQ, MED, SERVER, SHADE_SPOT, SHADE_TREE, add, formation, soldierState } from "./state";
 import { RISK_BOARD_POS, S3A_YAW, camAt, rightOf } from "./camera";
 import { CanvasSprite, Glow, Label } from "./CanvasSprite";
-import { GRAPH, SBAR_DOC, TABLET, drawGraph, drawSbar, drawTablet, TabletState } from "./panels";
+import { CARD_IMAGE } from "./assets";
+import { CARD_DOC, GRAPH, TABLET, drawCard, drawGraph, drawTablet, TabletState } from "./panels";
 import { AREAS, FOCUS, HOURS, NEW_CELL, PAST_MAP, SOLDIERS, riskColor, riskSoft } from "../data";
 
 const COL = {
@@ -35,7 +35,7 @@ const deg = (d: number) => (d * Math.PI) / 180;
 
 // ───────── 카메라 · 조명 ─────────
 const CameraRig: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useStoryFrame();
   const { camera, gl, scene } = useThree();
   gl.toneMapping = THREE.NeutralToneMapping;
   gl.toneMappingExposure = 1.02;
@@ -309,6 +309,39 @@ const Base: React.FC<{ f: number }> = ({ f }) => {
 };
 
 // ───────── 장병 ─────────
+/** 패치를 찬 팔(왼팔, +x)의 어깨 위치와 밴드 높이 */
+const ARM = { x: 0.35, y: 1.4, band: -0.13, back: -0.1 };
+
+/**
+ * 위팔 뒤쪽(삼두 윗부분) 패치: 패치 양쪽 슬롯에 끼운 신축성 스트랩을 팔에 감고
+ * 팔 바깥쪽 벨크로로 조입니다(점착식 아님). 패치 색 = 상태 색.
+ */
+const ArmBand: React.FC<{ patch: string }> = ({ patch }) => (
+  <group position={[0, ARM.band, 0]}>
+    <mesh>
+      <cylinderGeometry args={[0.094, 0.094, 0.07, 18, 1, true]} />
+      <meshStandardMaterial color="#4a5260" side={THREE.DoubleSide} flatShading />
+    </mesh>
+    <mesh position={[0, 0, ARM.back]}>
+      <boxGeometry args={[0.11, 0.09, 0.04]} />
+      <meshBasicMaterial color={patch} toneMapped={false} />
+    </mesh>
+    <mesh position={[0.1, 0, 0.005]}>
+      <boxGeometry args={[0.02, 0.06, 0.05]} />
+      <meshStandardMaterial color="#ddd6c8" flatShading />
+    </mesh>
+  </group>
+);
+
+/** 장병의 위팔 패치 위치 (월드 좌표, 팔 흔들림은 무시) */
+export const patchPoint = (s: { pos: number[]; yaw: number }): [number, number, number] => {
+  const x = ARM.x;
+  const z = ARM.back - 0.02;
+  const c = Math.cos(s.yaw);
+  const sn = Math.sin(s.yaw);
+  return [s.pos[0] + x * c + z * sn, s.pos[1] + ARM.y + ARM.band, s.pos[2] - x * sn + z * c];
+};
+
 const Soldier: React.FC<{ s: ReturnType<typeof soldierState>; patch: string; leader?: boolean }> = ({ s, patch, leader }) => {
   const swing = s.walking ? Math.sin(s.phase) * 0.55 : 0;
   const bob = s.walking ? Math.abs(Math.sin(s.phase)) * 0.06 : 0;
@@ -339,11 +372,12 @@ const Soldier: React.FC<{ s: ReturnType<typeof soldierState>; patch: string; lea
         </>
       )}
       {[-1, 1].map((side) => (
-        <group key={side} position={[side * 0.35, 1.4, 0]} rotation={[-side * swing * 0.8 + (leader && side > 0 ? -0.9 : 0), 0, side * -0.08]}>
+        <group key={side} position={[side * ARM.x, ARM.y, 0]} rotation={[-side * swing * 0.8 + (leader && side > 0 ? -0.9 : 0), 0, side * -0.08]}>
           <mesh position={[0, -0.28, 0]} castShadow>
             <capsuleGeometry args={[0.08, 0.4, 3, 6]} />
             <meshStandardMaterial color={COL.olive} flatShading />
           </mesh>
+          {side > 0 && <ArmBand patch={patch} />}
         </group>
       ))}
       <mesh position={[0, 1.72, 0]} castShadow>
@@ -360,11 +394,6 @@ const Soldier: React.FC<{ s: ReturnType<typeof soldierState>; patch: string; lea
           <meshBasicMaterial color={C.accent} toneMapped={false} />
         </mesh>
       )}
-      {/* 전술 생체 패치 */}
-      <mesh position={[0.1, 1.3, 0.275]}>
-        <circleGeometry args={[0.075, 14]} />
-        <meshBasicMaterial color={patch} toneMapped={false} />
-      </mesh>
     </group>
   );
 };
@@ -716,7 +745,7 @@ const Stage2Layer: React.FC<{ f: number }> = ({ f }) => {
         const o = win(f, 975, 1296, 14);
         if (o <= 0) return null;
         const s = soldierState(f, i);
-        const a = add(s.pos, [0, 1.35, 0]);
+        const a = patchPoint(s);
         const curve = arc(a, add(small, [0, 1.0, 0]), 1.6);
         return <Particle key={i} p={curve.getPoint(saw(f, 34, i * 9))} color={statusOf(f, i).color} size={0.075} opacity={o} />;
       })}
@@ -796,10 +825,15 @@ const LOOP_CURVE = new THREE.CatmullRomCurve3([
   v3(add(CORE, [0.9, 0.9, 0])),
 ]);
 
-const Stage3Layer: React.FC<{ f: number }> = ({ f }) => {
+/** 카드 크기: 예전 SBAR 문서(900px 폭)와 화면에서 비슷한 높이가 되도록 */
+const CARD_K = 0.0022;
+const CARD_K_FLY = 0.0042;
+
+const Stage3Layer: React.FC<{ f: number; card: HTMLImageElement | null }> = ({ f, card }) => {
   if (f < 1590 || f >= 2200) return null;
   const docHome = DOC_HOME;
-  const reveal = prog(f, 1608, 90, (t) => t) * 4;
+  const reveal = prog(f, 1608, 84, (t) => t);
+  const mark = prog(f, 1668, 14, easeOut) * (1 - prog(f, 1724, 10));
   const stamp = prog(f, 1840, 14, easeOut);
   const toServer = prog(f, 1728, 54, easeInOut);
   const split = prog(f, 1786, 52, easeInOut);
@@ -814,20 +848,21 @@ const Stage3Layer: React.FC<{ f: number }> = ({ f }) => {
   const boardO = win(f, 1886, 2196, 14);
   const loopP = prog(f, 2062, 46, easeInOut);
   const loopCurve = LOOP_CURVE;
-  const docSize = SBAR_DOC;
+  const docSize = CARD_DOC;
+  const cardKey = card ? "img" : "none";
   const docScale = f < 1728 ? prog(f, 1598, 18, easeOutBack) : 1;
   const docPos = f < 1728 ? docHome : (c1.getPoint(toServer).toArray() as [number, number, number]);
   return (
     <group>
-      {/* SBAR 문서 */}
+      {/* 응급환자 개인카드 (SBAR 포함) */}
       {f < 1790 && (
         <CanvasSprite
           w={docSize.w}
           h={docSize.h}
-          draw={(ctx) => drawSbar(ctx, reveal, 0)}
-          drawKey={reveal.toFixed(3)}
+          draw={(ctx) => drawCard(ctx, card, reveal, mark)}
+          drawKey={`${reveal.toFixed(3)}|${mark.toFixed(2)}|${cardKey}`}
           position={docPos}
-          k={f < 1728 ? 0.0036 : lerp(0.0036, 0.0062, toServer)}
+          k={f < 1728 ? CARD_K : lerp(CARD_K, CARD_K_FLY, toServer)}
           center={[0.5, f < 1728 ? 0 : 0.5]}
           scale={docScale}
           opacity={win(f, 1598, 1790, 8)}
@@ -849,10 +884,10 @@ const Stage3Layer: React.FC<{ f: number }> = ({ f }) => {
               key={i}
               w={docSize.w}
               h={docSize.h}
-              draw={(ctx) => drawSbar(ctx, 4, 0)}
-              drawKey="doc-full"
+              draw={(ctx) => drawCard(ctx, card, 1, 0)}
+              drawKey={`card-full|${cardKey}`}
               position={cv.getPoint(split).toArray() as [number, number, number]}
-              k={0.0062}
+              k={CARD_K_FLY}
               center={[0.5, 0.5]}
               opacity={1 - prog(f, 1832, 14)}
             />
@@ -1043,7 +1078,8 @@ const MarketLayer: React.FC<{ f: number }> = ({ f }) => {
 
 // ───────── 전체 ─────────
 export const World: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useStoryFrame();
+  const card = CARD_IMAGE;
   return (
     <>
       <color attach="background" args={[C.bg]} />
@@ -1059,7 +1095,7 @@ export const World: React.FC = () => {
       <ProblemLayer f={f} />
       <Stage1Layer f={f} />
       <Stage2Layer f={f} />
-      <Stage3Layer f={f} />
+      <Stage3Layer f={f} card={card} />
       <MarketLayer f={f} />
     </>
   );

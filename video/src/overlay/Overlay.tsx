@@ -1,6 +1,6 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { C, CUTS, FONT, S } from "../timeline";
+import { AbsoluteFill, Img, staticFile } from "remotion";
+import { C, CUTS, FONT, S, useStoryFrame } from "../timeline";
 import { clamp, easeOut, prog, win } from "../lib/anim";
 import { LINES } from "../voice";
 
@@ -53,6 +53,38 @@ const Sub: React.FC<{ f: number; a: number; b: number; children: React.ReactNode
       >
         {children}
       </div>
+    </div>
+  );
+};
+
+/** 2단계: 실제 착용 모습 (Blender 클로즈업 · MED-CORE/model-assets/med-core-patch-closeup.png) */
+const PatchInset: React.FC<{ f: number }> = ({ f }) => {
+  const a = 996;
+  const b = 1152;
+  const o = win(f, a, b, 12);
+  if (o <= 0) return null;
+  const x = (1 - prog(f, a, 16, easeOut)) * -30;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 96,
+        top: 236,
+        width: 440,
+        padding: 18,
+        borderRadius: 26,
+        background: "rgba(255,253,249,0.96)",
+        boxShadow: "0 12px 36px rgba(74,52,34,0.22)",
+        opacity: o,
+        transform: `translateX(${x}px)`,
+      }}
+    >
+      <div style={{ fontSize: 29, fontWeight: 800, lineHeight: 1.2 }}>위팔 뒤쪽(삼두 윗부분) 착용</div>
+      <div style={{ fontSize: 22, fontWeight: 600, color: C.muted, marginTop: 6, marginBottom: 12 }}>
+        패치 양쪽 슬롯에 스트랩을 끼워 팔에 감고 벨크로로 고정 · 점착식 아님
+      </div>
+      <Img src={staticFile("patch-closeup.jpg")} style={{ width: 404, height: 269, borderRadius: 16, display: "block" }} />
+      <div style={{ fontSize: 19, fontWeight: 600, color: C.dim, marginTop: 10 }}>군복 소매 안 피부에 직접 닿게 착용 · 소매 일부를 잘라 표시</div>
     </div>
   );
 };
@@ -280,7 +312,7 @@ const Outro: React.FC<{ f: number }> = ({ f }) => {
 };
 
 export const Overlay: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useStoryFrame();
   const cut = Math.max(0, ...CUTS.map((c) => clamp(1 - Math.abs(f - c) / 9)));
   const showChrome = f >= S.problem[0] && f < S.outro[0];
   return (
@@ -296,6 +328,7 @@ export const Overlay: React.FC = () => {
 
       <Caption f={f} a={S.s1[0] + 4} b={S.s1[1]} chip="1단계" kicker="훈련·근무 전 · 사전 예방" title="훈련 전에 누가, 언제 위험한지 먼저 계산합니다" />
       <Caption f={f} a={S.s2[0] + 4} b={S.s2[1]} chip="2단계" kicker="훈련·작전 중 · 실시간 예측" title="기준에 닿기 전에 분대장 단말이 먼저 알립니다" />
+      <PatchInset f={f} />
 
       <Caption f={f} a={S.s3[0] + 4} b={1882} chip="3단계" kicker="위기·종료 후 · 다시 받아 적지 않는 논스톱 보고" title="지통실·의무대에 같은 보고가 동시에 도착합니다" />
       <Caption f={f} a={1882} b={S.s3[1]} chip="3단계" kicker="데이터 환류" title="쌓인 경고는 위험 지도가 되어 다음 훈련을 바꿉니다" />
