@@ -72,7 +72,7 @@
         <div class="head">
           <p class="kick">BLENDER · INTERACTIVE 3D</p>
           <h2 id="modelTitle">시연용 MVP를 여러 각도에서 확인합니다</h2>
-          <p>모델을 드래그해 회전하고 휠이나 핀치로 확대·축소할 수 있습니다. 시점 버튼으로 전신, 위팔 패치, 센서 스택, 현장 단말을 바로 살펴보세요.</p>
+          <p>모델을 드래그해 회전하고 휠이나 핀치로 확대·축소할 수 있습니다. 시점 버튼으로 전신, 위팔 패치, 센서 스택, 현장 단말을 바로 살펴보고, 모델 위 부품 라벨을 누르면 부품 설명이 나옵니다.</p>
         </div>
 
         <div class="model-layout">
@@ -81,9 +81,15 @@
               <span class="model-chip">MED-CORE · 3D MVP</span>
               <span class="model-state" id="modelState" role="status" aria-live="polite">3D 모델 불러오는 중</span>
             </div>
-            <model-viewer id="medcoreModel" src="/model-assets/med-core-system.glb" poster="/model-assets/med-core-overview.png" alt="위팔 생체 패치, 센서 분해 스택, 분대장 엣지 단말을 포함한 MED-CORE 시연 모델" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0.7" exposure="1.05" camera-orbit="25deg 75deg 7.5m" min-camera-orbit="auto auto 0.4m" camera-target="0.15m 0.95m 0m" field-of-view="30deg">
-              <div class="model-progress" slot="progress-bar"></div>
-            </model-viewer>
+            <div class="model-stage">
+              <model-viewer id="medcoreModel" src="/model-assets/med-core-system.glb" poster="/model-assets/med-core-overview.png" alt="위팔 생체 패치, 센서 분해 스택, 분대장 엣지 단말을 포함한 MED-CORE 시연 모델" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0.7" exposure="1.05" camera-orbit="25deg 75deg 7.5m" min-camera-orbit="auto auto 0.4m" camera-target="0.15m 0.95m 0m" field-of-view="30deg">
+                <div class="model-progress" slot="progress-bar"></div>
+              </model-viewer>
+              <div class="model-annotations" id="modelAnnotations" hidden>
+                <svg class="model-leaders" aria-hidden="true" focusable="false"></svg>
+              </div>
+            </div>
+            <ol class="model-legend" id="modelLegend" aria-label="모델 부품 번호" hidden></ol>
             <div class="model-controls-block">
               <div class="model-control-label">각도</div>
               <div class="model-control-row" role="group" aria-label="모델 시점 선택">
@@ -92,6 +98,7 @@
                 <button class="model-control" type="button" data-angle="right" aria-pressed="false">우측</button>
                 <button class="model-control" type="button" data-angle="back" aria-pressed="false">후면</button>
                 <button class="model-control" type="button" data-angle="top" aria-pressed="false">상단</button>
+                <button class="model-control" id="modelLabels" type="button" aria-pressed="true">부품 라벨</button>
                 <button class="model-control" id="modelAutoRotate" type="button" aria-pressed="false">자동 회전</button>
                 <button class="model-control" id="modelReset" type="button">초기 시점</button>
               </div>
