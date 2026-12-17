@@ -72,7 +72,7 @@
         <div class="head">
           <p class="kick">BLENDER · INTERACTIVE 3D</p>
           <h2 id="modelTitle">시연용 MVP를 여러 각도에서 확인합니다</h2>
-          <p>모델을 드래그해 회전하고 휠이나 핀치로 확대·축소할 수 있습니다. 시점 버튼으로 전신, 위팔 패치, 센서 스택, 현장 단말을 바로 살펴보고, 모델 위 부품 라벨을 누르면 부품 설명이 나옵니다.</p>
+          <p>모델을 드래그해 회전하고 휠이나 핀치로 확대·축소할 수 있습니다. 시점 버튼으로 전신, 위팔 패치, 센서 스택, 현장 단말을 바로 살펴보고, 모델 위 부품 라벨을 누르면 부품 설명이 나옵니다. 아래에서는 보고가 지통실·대대의무대로 전달되는 과정을 Blender 애니메이션으로 볼 수 있습니다.</p>
         </div>
 
         <div class="model-layout">
@@ -141,6 +141,30 @@
             <img src="/model-assets/med-core-overview.png" alt="병사, 생체 패치 분해도, 분대장 엣지 단말로 구성된 MED-CORE 시스템" loading="lazy" />
             <div><h3>통합 시스템</h3><p>착용 장비와 로컬 엣지 단말 구성</p><button class="text-button" type="button" data-focus="system">전체 보기 ↗</button></div>
           </article>
+        </div>
+
+        <div class="model-flow" id="reportFlow" aria-labelledby="reportFlowTitle">
+          <article class="card model-flow-card">
+            <div class="model-topline">
+              <span class="model-chip">BLENDER · 보고 전달 과정</span>
+              <span class="model-state">11초 · 소리 없음</span>
+            </div>
+            <video class="model-flow-video" src="/model-assets/med-core-report-flow.mp4" poster="/model-assets/med-core-report-flow.jpg" controls muted loop playsinline preload="metadata" aria-describedby="reportFlowSteps">
+              <a href="/model-assets/med-core-report-flow.mp4">보고 전달 과정 영상(MP4) 열기</a>
+            </video>
+          </article>
+          <aside class="card model-flow-text">
+            <span class="evidence-tag simulated">시연용 3D 콘셉트</span>
+            <h3 id="reportFlowTitle">지통실·대대의무대에 같은 보고가 동시에 도착합니다</h3>
+            <ol class="model-flow-steps" id="reportFlowSteps">
+              <li><b>01 현장</b>위팔 뒤쪽(삼두 윗부분)에 스트랩 패치를 찬 A-03. 분대장 단말이 체크한 응급처치를 그대로 기록합니다.</li>
+              <li><b>02 응급환자 개인카드</b>단말이 SBAR를 채운 개인카드(MC-20260721-A03-1315)를 자동으로 만듭니다.</li>
+              <li><b>03 부대 폐쇄망</b>카드가 폐쇄망 안의 온프레미스 AI 서버로 갑니다.</li>
+              <li><b>04 동시 수신</b>13:16 지통실(후송·통제 판단)과 대대의무대(수용 준비)에 같은 카드가 함께 도착합니다.</li>
+            </ol>
+            <p class="model-disclaimer">Blender로 렌더링한 개념 장면이며 수치·시각은 시연값입니다. 폐쇄망과 KCMVP는 설계 목표로, 인증이나 실제 전송 성능을 뜻하지 않습니다.</p>
+            <a class="btn model-download" href="#stage3">3단계 보고 시연으로 ↓</a>
+          </aside>
         </div>
       </div>
     </section>
@@ -221,7 +245,7 @@
         <div class="head">
           <p class="kick">3단계 · 위기·종료 후</p>
           <h2>다시 받아 적지 않고 지통실과 의무대에 같은 보고를 보냅니다</h2>
-          <p>경고가 뜨면 생체 추세, 체크한 처치 내역, 위치·시각·훈련 종류로 SBAR가 응급환자 개인카드 서식에 채워지고, PDF·Word로 바로 받을 수 있습니다. 끝난 뒤에는 훈련장·시각별 위험 지도에 쌓여 다음 훈련 지침이 됩니다.</p>
+          <p>경고가 뜨면 생체 추세, 체크한 처치 내역, 위치·시각·훈련 종류로 SBAR가 응급환자 개인카드 서식에 채워지고, PDF·Word로 바로 받을 수 있습니다. 끝난 뒤에는 훈련장·시각별 위험 지도에 쌓여 다음 훈련 지침이 됩니다. <a class="inline-link" href="#reportFlow">보고 전달 과정 3D 애니메이션 보기 ↑</a></p>
         </div>
         <article class="card doc-card">
           <div class="ai-row">

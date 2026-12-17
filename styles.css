@@ -253,6 +253,19 @@ tr:last-child td { border-bottom: 0; }
 .model-gallery-card p { min-height: 44px; margin: 5px 0 8px; color: var(--muted); font-size: 13px; }
 .text-button { padding: 0; border: 0; background: none; color: var(--accent-ink); font-size: 13px; font-weight: 800; cursor: pointer; }
 .text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.model-flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 18px; scroll-margin-top: 80px; }
+.model-flow-card { overflow: hidden; padding: 12px; }
+.model-flow-video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 13px; background: var(--sand); object-fit: cover; }
+.model-flow-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 22px; align-items: end; }
+.model-flow-text > .evidence-tag, .model-flow-text > h3, .model-flow-steps { grid-column: 1 / -1; }
+.model-flow-text h3 { margin-top: 12px; font-size: 20px; line-height: 1.4; }
+.model-flow-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 14px 0 0; padding: 0; list-style: none; }
+.model-flow-steps li { padding-left: 12px; border-left: 3px solid var(--accent-soft); color: var(--muted); font-size: 13px; line-height: 1.55; }
+.model-flow-steps b { display: block; color: var(--ink); font-size: 13.5px; }
+.model-flow-text .model-disclaimer { grid-column: 1; grid-row: auto; margin: 16px 0 0; }
+.model-flow-text .model-download { grid-column: 2; grid-row: auto; align-self: end; margin: 0; }
+.inline-link { color: var(--accent-ink); font-weight: 700; white-space: nowrap; }
+.inline-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 900px) {
   .model-layout { grid-template-columns: minmax(0, 1fr); }
@@ -262,6 +275,7 @@ tr:last-child td { border-bottom: 0; }
   .model-disclaimer { grid-column: 2; grid-row: 4; align-self: start; }
   .model-download { grid-column: 2; grid-row: 5; align-self: end; }
   .model-gallery-card img { height: 160px; }
+  .model-flow-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   #medcoreModel { height: 420px; min-height: 360px; }
@@ -269,6 +283,9 @@ tr:last-child td { border-bottom: 0; }
   .model-gallery-card { display: grid; grid-template-columns: minmax(100px, .9fr) minmax(0, 1.1fr); align-items: center; gap: 12px; }
   .model-gallery-card img { height: 132px; }
   .model-gallery-card p { min-height: 0; }
+  .model-flow-text { display: flex; flex-direction: column; align-items: flex-start; }
+  .model-flow-text .model-download { margin-top: 14px; }
+  .model-flow-steps { grid-template-columns: minmax(0, 1fr); }
   .model-inspector { display: flex; }
   .model-disclaimer { margin-bottom: 12px; }
   .model-control { min-height: 40px; padding-inline: 10px; }
