@@ -19,7 +19,8 @@ export function runPipeline({ soldiers, plan, forecast, riskMap, streams, minute
   // 보고 대상: 지금 가장 심각한 인원이 경고 이상이면 그 인원, 아니면 마지막 사건
   const focus = ["경고", "위험"].includes(live.top.level) ? live.top : events[events.length - 1];
   const person = focus && prepared.people.find(p => p.id === focus.id);
-  const sbar = focus ? buildSbar({ event: focus, person, plan, forecast, actions: actions[focus.id] || [] }) : null;
+  const soldierProfile = focus && soldiers.find(s => s.id === focus.id)?.profile;
+  const sbar = focus ? buildSbar({ event: focus, person: { ...person, profile: soldierProfile }, plan, forecast, actions: actions[focus.id] || [] }) : null;
   const riskMapAfter = updateRiskMap(riskMap, events, plan);
 
   return {

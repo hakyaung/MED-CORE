@@ -8,6 +8,10 @@ import { renderCard } from "./report/card-view.js";
 {
   const $ = id => document.getElementById(id);
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const personLabel = id => {
+    const profile = soldiers.find(s => s.id === id)?.profile;
+    return profile?.name && profile?.rank ? `${profile.name}(${profile.rank})` : "시연용 인원";
+  };
   const streams = Object.fromEntries(soldiers.map(s => [s.id, sensorStream(s)]));
   const state = { minute: 255, picked: null, actions: {}, sent: null, timer: null, aiSbar: null };
   const run = () => runPipeline({ soldiers, plan, forecast, riskMap: pastRiskMap, streams, minute: state.minute, actions: state.actions });
@@ -24,7 +28,7 @@ import { renderCard } from "./report/card-view.js";
       return `<li><time>${range}</time><span>${esc(seg.name)} · WBGT ${w.wbgt}°C${w.weight > 1 ? " · 과거 경고 구간" : ""}</span><span class="pill lv-${w.level}">${w.level}</span><span class="bar"><i style="width:${pct}%"></i></span></li>`;
     }).join("");
     $("limits").tBodies[0].innerHTML = prepared.people.map(p => `<tr>
-      <td data-l="인원"><b>${esc(p.id)}</b></td>
+      <td data-l="인원"><b>${esc(personLabel(p.id))}</b></td>
       <td data-l="피로도">${p.fatigue}점</td>
       <td data-l="심부체온 기준">${p.coreLimit}°C${p.level ? `<span class="down">↓ ${(0.2 * p.level).toFixed(1)}</span>` : ""}</td>
       <td data-l="심박 기준">${p.hrLimit}회/분</td>
@@ -43,7 +47,7 @@ import { renderCard } from "./report/card-view.js";
     $("roster").innerHTML = r.live.statuses.map(s => {
       const eta = s.minutes === 0 ? "기준 도달" : s.minutes !== null && s.minutes <= 60 ? `약 ${s.minutes}분 뒤` : "추세 안정";
       return `<li><button type="button" data-id="${esc(s.id)}" aria-pressed="${s.id === focusId}">
-        <b>${esc(s.id)}</b><span class="pill lv-${s.level}">${s.level}</span>
+        <b>${esc(personLabel(s.id))}</b><span class="pill lv-${s.level}">${s.level}</span>
         <small>${s.core.toFixed(2)}°C · ${s.hr}회/분 · ${eta}</small></button></li>`;
     }).join("");
 
@@ -58,7 +62,7 @@ import { renderCard } from "./report/card-view.js";
     }
     const done = state.actions[top.id] || [];
     const msg = top.minutes === 0 ? `개인 기준 ${top.limit}°C에 도달했습니다.` : top.minutes !== null ? `약 ${top.minutes}분 뒤 개인 기준 ${top.limit}°C 도달 예상.` : `심박이 개인 기준을 넘었습니다.`;
-    card.innerHTML = `<h3><span class="pill lv-${top.level}">${top.level}</span> ${esc(top.id)} · ${esc(msg)}</h3>
+    card.innerHTML = `<h3><span class="pill lv-${top.level}">${top.level}</span> ${esc(personLabel(top.id))} · ${esc(msg)}</h3>
       <p>분대장 단말 안내입니다. 실시한 조치를 체크하면 3단계 SBAR에 그대로 들어갑니다. 문구는 부대 승인 교범으로 바꿔 씁니다.</p>
       <ul class="aid">${top.guidance.map((g, i) => `<li><label for="aid-${i}"><input id="aid-${i}" type="checkbox" data-id="${esc(top.id)}" value="${esc(g)}"${done.includes(g) ? " checked" : ""}>${esc(g)}</label></li>`).join("")}</ul>`;
   }
@@ -88,7 +92,7 @@ import { renderCard } from "./report/card-view.js";
       <text class="lbl-limit" x="${L + 6}" y="${y(s.limit) - 6}">개인 기준 ${s.limit}°C</text>
       <polyline class="measured" points="${line}" />${proj}
       <circle class="now" cx="${x(last.minute)}" cy="${y(last.core)}" r="5" />`;
-    $("chartTitle").textContent = `${s.id} 심부체온 추세`;
+    $("chartTitle").textContent = `${personLabel(s.id)} 심부체온 추세`;
     $("chartMeta").textContent = `실선은 측정값, 점선은 최근 30분 추세 연장, 옅은 칸은 휴식 시간 · 현재 ${s.core.toFixed(2)}°C`;
   }
 
@@ -102,8 +106,8 @@ import { renderCard } from "./report/card-view.js";
       $("sbarAiNote").textContent = "";
     } else {
       $("sbarMeta").textContent = ai
-        ? `${sb.id} · ${sb.time} 기준 · AI 에이전트 정리(${ai.model}) + 근거 ${ai.sources.filter(s => s.cited).length}건 · 보내기 전 확인`
-        : `${sb.id} · ${sb.time} 기준 규칙 템플릿 자동 작성 · 보내기 전 확인`;
+        ? `${personLabel(sb.id)} · ${sb.time} 기준 · AI 에이전트 정리(${ai.model}) + 근거 ${ai.sources.filter(s => s.cited).length}건 · 보내기 전 확인`
+        : `${personLabel(sb.id)} · ${sb.time} 기준 규칙 템플릿 자동 작성 · 보내기 전 확인`;
       if (ai) $("sbarAiNote").textContent = "AI 정리본입니다. 수치·처치 내역과 근거 문서를 확인한 뒤 보내세요.";
       else if (state.aiSbar) $("sbarAiNote").textContent = "시각이나 처치 기록이 바뀌어 규칙 템플릿으로 돌아왔습니다. 필요하면 AI로 다시 정리하세요.";
     }
@@ -166,7 +170,7 @@ import { renderCard } from "./report/card-view.js";
       plan: { title: plan.title, confirmed: plan.confirmed, area: plan.area, ruckKg: plan.ruckKg },
       windows: prepared.windows.map(w => ({ name: w.name, time: `${clock(plan, w.from)}–${clock(plan, w.to)}`, wbgt: w.wbgt, risk: w.level, pastWarnings: w.weight > 1 })),
       people: prepared.people.map(p => ({
-        id: p.id, fatigue: p.fatigue, coreLimit: p.coreLimit, hrLimit: p.hrLimit, limitLowered: p.level > 0, risk: p.risk.label,
+        name: personLabel(p.id), fatigue: p.fatigue, coreLimit: p.coreLimit, hrLimit: p.hrLimit, limitLowered: p.level > 0, risk: p.risk.label,
         nightShifts7d: p.duty.nightShifts, consecutiveDawn: p.duty.consecutiveDawn, pastHeatEvents: p.history.heatEvents,
       })),
     };
@@ -175,9 +179,9 @@ import { renderCard } from "./report/card-view.js";
   function sbarPayload(r) {
     const e = r.focus, p = r.person, seg = segmentAt(plan, e.minute);
     return {
-      event: { id: e.id, time: clock(plan, e.minute), level: e.level, coreC: e.core, heartRate: e.hr, minutesToLimit: e.minutes, personalLimitC: e.limit, rise30minC: Math.round(e.slope * 300) / 10 },
+      event: { name: personLabel(e.id), time: clock(plan, e.minute), level: e.level, coreC: e.core, heartRate: e.hr, minutesToLimit: e.minutes, personalLimitC: e.limit, rise30minC: Math.round(e.slope * 300) / 10 },
       training: { title: plan.title, area: plan.area, ruckKg: plan.ruckKg, segment: seg.name, wbgtC: wbgtAt(forecast, hourAt(plan, e.minute)) },
-      person: { baselineCoreC: p.baseline.core, fatigue: p.fatigue, limitLowered: p.level > 0, nightShifts7d: p.duty.nightShifts, consecutiveDawn: p.duty.consecutiveDawn, pastHeatEvents: p.history.heatEvents },
+      person: { name: personLabel(e.id), baselineCoreC: p.baseline.core, fatigue: p.fatigue, limitLowered: p.level > 0, nightShifts7d: p.duty.nightShifts, consecutiveDawn: p.duty.consecutiveDawn, pastHeatEvents: p.history.heatEvents },
       actionsTaken: state.actions[e.id] || [],
       recipients: ["지통실(후송·통제 판단)", "의무대(수용 준비)"],
       template: { S: r.sbar.S, B: r.sbar.B, A: r.sbar.A, R: r.sbar.R },

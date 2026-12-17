@@ -16,10 +16,12 @@ export function buildSbar({ event, person, plan, forecast, actions = [] }) {
   const rise = round1(event.slope * 30);
   const when = event.minutes === 0 ? `개인 기준 ${event.limit}°C 도달` : `약 ${event.minutes}분 뒤 개인 기준 ${event.limit}°C 도달 예상`;
   const lowered = person.level > 0 ? `누적 피로로 개인 기준을 ${person.coreLimit}°C로 낮춰 둔 인원` : `개인 기준 ${person.coreLimit}°C`;
+  const profile = person.profile || {};
+  const name = profile.name && profile.rank ? `${profile.name}(${profile.rank})` : "시연용 인원";
   return {
     id: event.id,
     time,
-    S: `${event.id}, ${time} ${seg.name}에서 심부체온 ${event.core}°C, ${when}. 단계: ${event.level}.`,
+    S: `${name}, ${time} ${seg.name}에서 심부체온 ${event.core}°C, ${when}. 단계: ${event.level}.`,
     B: `${plan.title} · ${plan.area} · 군장 ${plan.ruckKg}kg · WBGT 약 ${wbgt}°C. 입대 초기 기준선 ${person.baseline.core}°C, 최근 7일 야간 근무 ${person.duty.nightShifts}회·연속 새벽 근무 ${person.duty.consecutiveDawn}회, 과거 온열 위험 ${person.history.heatEvents}회. ${lowered}.`,
     A: `최근 30분 상승 약 ${rise}°C, 심박 ${event.hr}회/분. AI 추세 추정이며 진단이 아님. 의무 인력 확인 필요.`,
     R: `현장 조치: ${actions.length ? actions.join(", ") : "기록 대기"}. 요청: 의무대 수용 준비, 지통실 후송 수단·경로 검토.`,

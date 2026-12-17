@@ -105,7 +105,7 @@ if (viewer) {
       clear: [[1.91, 1.1, 0.13], [2.49, 1.1, 0.13]],
       parts: [
         { id: "trm-header", side: "left", normal: FRONT, pos: [2.0, 1.41, 0.165], label: "엣지 AI · 오프라인 동작", desc: "패치 데이터를 외부망 없이 단말 안에서 처리하는 로컬 엣지 AI 개념입니다." },
-        { id: "trm-alert", side: "right", normal: FRONT, pos: [2.37, 1.26, 0.168], label: "개인 경고 · A-03", desc: "기준을 넘을 위험이 있는 병사를 번호(A-03)와 단계(경고)로 표시합니다. 화면 값은 시연용 가상 데이터입니다." },
+        { id: "trm-alert", side: "right", normal: FRONT, pos: [2.37, 1.26, 0.168], label: "개인 경고 · 김도현(상병)", desc: "기준을 넘을 위험이 있는 가상 인원 김도현(상병)과 단계(경고)를 표시합니다. 화면 값은 시연용 가상 데이터입니다." },
         { id: "trm-trend", side: "right", normal: FRONT, pos: [2.36, 1.1, 0.178], label: "생체 신호 추세", desc: "최근 생체 신호 변화를 그래프로 보여 줍니다. 시연용 가상 데이터입니다." },
         { id: "trm-reading", side: "left", normal: FRONT, pos: [2.0, 0.945, 0.17], label: "심부체온 추정 · 심박", desc: "패치에서 받은 값으로 계산한 심부체온 추정치(37.74°C)와 심박(168회/분)입니다. 시연값입니다." },
         { id: "trm-forecast", side: "left", normal: FRONT, pos: [2.0, 0.82, 0.17], label: "기준 도달 예측", desc: "지금 추세가 이어지면 개인 기준 38.1°C에 약 19분 뒤 도달한다는 예측입니다. 시연값입니다." },

@@ -35,14 +35,14 @@ export const forecast = [
 // profile: 보고 문서 인적 사항(가상) · baseline: 입대 초기 생체 기준선 · history: 과거 위험 이력 · duty: 최근 7일 근무표 요약
 // susceptibility는 아래 모의 센서값을 만드는 데만 쓰며 파이프라인은 이 값을 보지 않습니다.
 export const soldiers = [
-  { id: "A-01", profile: { age: 21, sex: "남", unit: "1소대 1분대" }, baseline: { core: 37.0, restingHr: 62 }, history: { heatEvents: 0 }, duty: { nightShifts: 1, consecutiveDawn: 0, hardDays: 2 }, susceptibility: 0.86 },
-  { id: "A-02", profile: { age: 22, sex: "남", unit: "1소대 1분대" }, baseline: { core: 36.9, restingHr: 66 }, history: { heatEvents: 0 }, duty: { nightShifts: 2, consecutiveDawn: 0, hardDays: 3 }, susceptibility: 0.94 },
-  { id: "A-03", profile: { age: 21, sex: "남", unit: "1소대 1분대" }, baseline: { core: 37.1, restingHr: 70 }, history: { heatEvents: 1 }, duty: { nightShifts: 3, consecutiveDawn: 2, hardDays: 3 }, susceptibility: 1.22 },
-  { id: "A-04", profile: { age: 20, sex: "여", unit: "1소대 1분대" }, baseline: { core: 36.8, restingHr: 58 }, history: { heatEvents: 0 }, duty: { nightShifts: 0, consecutiveDawn: 0, hardDays: 2 }, susceptibility: 0.82 },
-  { id: "A-05", profile: { age: 23, sex: "남", unit: "1소대 2분대" }, baseline: { core: 37.0, restingHr: 64 }, history: { heatEvents: 0 }, duty: { nightShifts: 1, consecutiveDawn: 1, hardDays: 2 }, susceptibility: 0.92 },
-  { id: "A-06", profile: { age: 21, sex: "남", unit: "1소대 2분대" }, baseline: { core: 37.0, restingHr: 68 }, history: { heatEvents: 0 }, duty: { nightShifts: 2, consecutiveDawn: 1, hardDays: 2 }, susceptibility: 1.06 },
-  { id: "A-07", profile: { age: 22, sex: "여", unit: "1소대 2분대" }, baseline: { core: 36.9, restingHr: 60 }, history: { heatEvents: 0 }, duty: { nightShifts: 0, consecutiveDawn: 0, hardDays: 1 }, susceptibility: 0.8 },
-  { id: "A-08", profile: { age: 20, sex: "남", unit: "1소대 2분대" }, baseline: { core: 37.0, restingHr: 65 }, history: { heatEvents: 1 }, duty: { nightShifts: 1, consecutiveDawn: 0, hardDays: 2 }, susceptibility: 0.95 },
+  { id: "A-01", profile: { name: "박준서", rank: "이병", age: 21, sex: "남", unit: "1소대 1분대" }, baseline: { core: 37.0, restingHr: 62 }, history: { heatEvents: 0 }, duty: { nightShifts: 1, consecutiveDawn: 0, hardDays: 2 }, susceptibility: 0.86 },
+  { id: "A-02", profile: { name: "이민재", rank: "일병", age: 22, sex: "남", unit: "1소대 1분대" }, baseline: { core: 36.9, restingHr: 66 }, history: { heatEvents: 0 }, duty: { nightShifts: 2, consecutiveDawn: 0, hardDays: 3 }, susceptibility: 0.94 },
+  { id: "A-03", profile: { name: "김도현", rank: "상병", age: 21, sex: "남", unit: "1소대 1분대" }, baseline: { core: 37.1, restingHr: 70 }, history: { heatEvents: 1 }, duty: { nightShifts: 3, consecutiveDawn: 2, hardDays: 3 }, susceptibility: 1.22 },
+  { id: "A-04", profile: { name: "최유진", rank: "일병", age: 20, sex: "여", unit: "1소대 1분대" }, baseline: { core: 36.8, restingHr: 58 }, history: { heatEvents: 0 }, duty: { nightShifts: 0, consecutiveDawn: 0, hardDays: 2 }, susceptibility: 0.82 },
+  { id: "A-05", profile: { name: "정우진", rank: "상병", age: 23, sex: "남", unit: "1소대 2분대" }, baseline: { core: 37.0, restingHr: 64 }, history: { heatEvents: 0 }, duty: { nightShifts: 1, consecutiveDawn: 1, hardDays: 2 }, susceptibility: 0.92 },
+  { id: "A-06", profile: { name: "한서준", rank: "일병", age: 21, sex: "남", unit: "1소대 2분대" }, baseline: { core: 37.0, restingHr: 68 }, history: { heatEvents: 0 }, duty: { nightShifts: 2, consecutiveDawn: 1, hardDays: 2 }, susceptibility: 1.06 },
+  { id: "A-07", profile: { name: "윤서연", rank: "상병", age: 22, sex: "여", unit: "1소대 2분대" }, baseline: { core: 36.9, restingHr: 60 }, history: { heatEvents: 0 }, duty: { nightShifts: 0, consecutiveDawn: 0, hardDays: 1 }, susceptibility: 0.8 },
+  { id: "A-08", profile: { name: "강민호", rank: "이병", age: 20, sex: "남", unit: "1소대 2분대" }, baseline: { core: 37.0, restingHr: 65 }, history: { heatEvents: 1 }, duty: { nightShifts: 1, consecutiveDawn: 0, hardDays: 2 }, susceptibility: 0.95 },
 ];
 
 // 지난 훈련에서 쌓인 위험 지도(훈련장 × 시각별 경고 건수)

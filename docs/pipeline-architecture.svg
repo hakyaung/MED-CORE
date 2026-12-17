@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+  <title id="title">MED-CORE 예방의료 및 현장 대응 파이프라인</title>
+  <desc id="desc">훈련 전 위험 예측, 훈련 중 생체 추세 감시와 현장 대응, 위기 후 SBAR 보고 및 위험 지도 환류의 세 단계와 현재 MVP 구현 경로를 나타낸 도식.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#c56d43"/></marker>
+    <marker id="arrowBack" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#50735f"/></marker>
+    <style>
+      text { font-family: "Noto Sans KR", "Malgun Gothic", Arial, sans-serif; fill: #24352c; }
+      .eyebrow { font-size: 14px; font-weight: 800; letter-spacing: 2px; fill: #68806f; }
+      .title { font-size: 32px; font-weight: 800; letter-spacing: -1px; }
+      .subtitle { font-size: 16px; fill: #617067; }
+      .badge { font-size: 13px; font-weight: 800; }
+      .bar { font-size: 15px; font-weight: 700; }
+      .stageNum { font-size: 14px; font-weight: 800; fill: #fffdf8; }
+      .stageTitle { font-size: 23px; font-weight: 800; }
+      .stageSub { font-size: 13px; fill: #718076; }
+      .label { font-size: 12px; font-weight: 800; letter-spacing: 1px; fill: #a55d39; }
+      .body { font-size: 15px; font-weight: 600; }
+      .small { font-size: 13px; fill: #68766d; }
+      .code { font-size: 12px; font-family: Consolas, "Malgun Gothic", monospace; fill: #50675a; }
+      .serviceTitle { font-size: 16px; font-weight: 800; }
+      .serviceBody { font-size: 13px; fill: #59685f; }
+      .footer { font-size: 13px; fill: #eff4eb; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1120" fill="#f7f2e9"/>
+  <circle cx="1510" cy="88" r="110" fill="#efe4d4" opacity=".55"/>
+  <text class="eyebrow" x="70" y="48">MED-CORE · PROJECT PIPELINE</text>
+  <text class="title" x="70" y="91">훈련 전 예측 → 훈련 중 대응 → 위기 후 환류</text>
+  <text class="subtitle" x="70" y="121">생체·훈련 맥락을 현장 조치와 SBAR 인계로 연결하고, 누적 위험을 다음 훈련 준비에 반영합니다.</text>
+  <rect x="1294" y="35" width="236" height="34" rx="17" fill="#e6eee4"/>
+  <text class="badge" x="1412" y="57" text-anchor="middle" fill="#42634d">현재 화면: 시연용 가상 데이터</text>
+
+  <rect x="70" y="145" width="1460" height="48" rx="14" fill="#293a30"/>
+  <text class="bar" x="800" y="175" text-anchor="middle" fill="#fffdf8">화면·시뮬레이션 <tspan fill="#e5a37d">src/app.js</tspan><tspan fill="#fffdf8">  →  파이프라인 실행 </tspan><tspan fill="#e5a37d">src/pipeline/index.js · runPipeline()</tspan></text>
+
+  <!-- stage cards -->
+  <g>
+    <rect x="70" y="220" width="464" height="520" rx="22" fill="#fffdf9" stroke="#e6d9c8" stroke-width="2"/>
+    <rect x="94" y="244" width="44" height="30" rx="15" fill="#51735c"/><text class="stageNum" x="116" y="264" text-anchor="middle">01</text>
+    <text class="stageTitle" x="151" y="266">훈련·근무 전</text>
+    <text class="stageSub" x="94" y="296">사전 예방 · 개인 기준선과 위험 시간대</text>
+
+    <rect x="94" y="315" width="416" height="93" rx="13" fill="#f5efe5"/>
+    <text class="label" x="112" y="338">입력</text>
+    <text class="body" x="112" y="362">개인 기준선 · 과거 위험 · 근무 피로</text>
+    <text class="body" x="112" y="385">훈련 경로·군장 · 기상(WBGT) · 위험 지도</text>
+
+    <rect x="94" y="420" width="416" height="101" rx="13" fill="#f8e8d8"/>
+    <text class="label" x="112" y="443">계산</text>
+    <text class="body" x="112" y="468">피로도 + 훈련 강도 + 기상·누적 위험</text>
+    <text class="body" x="112" y="492">개인별 체온·심박 기준과 위험 구간 보정</text>
+
+    <rect x="94" y="533" width="416" height="112" rx="13" fill="#eaf0e8"/>
+    <text class="label" x="112" y="556">출력</text>
+    <text class="body" x="112" y="581">고위험 인원 · 위험 시간대</text>
+    <text class="body" x="112" y="605">개인 경고 기준 · 훈련 전 브리핑 입력</text>
+    <text class="small" x="112" y="630">근무표는 피로 가중치 입력이며 편성 변경은 하지 않음</text>
+
+    <rect x="94" y="662" width="416" height="52" rx="11" fill="#f3f5ef"/>
+    <text class="code" x="112" y="685">src/pipeline/stage1-pretraining.js</text>
+    <text class="code" x="112" y="703">src/data/sample-unit.js</text>
+  </g>
+
+  <g>
+    <rect x="568" y="220" width="464" height="520" rx="22" fill="#fffdf9" stroke="#e6d9c8" stroke-width="2"/>
+    <rect x="592" y="244" width="44" height="30" rx="15" fill="#c56d43"/><text class="stageNum" x="614" y="264" text-anchor="middle">02</text>
+    <text class="stageTitle" x="649" y="266">훈련·작전 중</text>
+    <text class="stageSub" x="592" y="296">실시간 추세 예측 · 현장 대응</text>
+
+    <rect x="592" y="315" width="416" height="93" rx="13" fill="#f5efe5"/>
+    <text class="label" x="610" y="338">입력</text>
+    <text class="body" x="610" y="362">패치 생체 스트림 · 심부체온·심박</text>
+    <text class="body" x="610" y="385">개인별 기준선 · 현장 간부 확인·조치</text>
+
+    <rect x="592" y="420" width="416" height="101" rx="13" fill="#f8e8d8"/>
+    <text class="label" x="610" y="443">추세 판단</text>
+    <text class="body" x="610" y="468">최근 6개값의 변화 기울기 → 기준 도달 예상 시간</text>
+    <text class="body" x="610" y="492">정상 · 주의 · 경고 · 위험 + 처치 안내</text>
+
+    <rect x="592" y="533" width="416" height="112" rx="13" fill="#fcebe2"/>
+    <text class="label" x="610" y="556">출력</text>
+    <text class="body" x="610" y="581">간부 단말 경고 · 단계별 체크리스트</text>
+    <text class="body" x="610" y="605">사람이 확인하고 실제 조치를 기록</text>
+    <text class="small" x="610" y="630">현재 규칙 계산은 브라우저에서 시뮬레이션</text>
+
+    <rect x="592" y="662" width="416" height="52" rx="11" fill="#f3f5ef"/>
+    <text class="code" x="610" y="685">src/pipeline/stage2-edge.js</text>
+    <text class="code" x="610" y="703">5분 간격 예시값 · 최근 6개 샘플</text>
+  </g>
+
+  <g>
+    <rect x="1066" y="220" width="464" height="520" rx="22" fill="#fffdf9" stroke="#e6d9c8" stroke-width="2"/>
+    <rect x="1090" y="244" width="44" height="30" rx="15" fill="#755c4a"/><text class="stageNum" x="1112" y="264" text-anchor="middle">03</text>
+    <text class="stageTitle" x="1147" y="266">위기·훈련 종료 후</text>
+    <text class="stageSub" x="1090" y="296">SBAR 인계 · 안전 데이터 환류</text>
+
+    <rect x="1090" y="315" width="416" height="93" rx="13" fill="#f5efe5"/>
+    <text class="label" x="1108" y="338">입력</text>
+    <text class="body" x="1108" y="362">경고 사건 · 생체 추세 · 시간·장소·훈련</text>
+    <text class="body" x="1108" y="385">현장 조치 기록 · 과거 위험 지도</text>
+
+    <rect x="1090" y="420" width="416" height="101" rx="13" fill="#f8e8d8"/>
+    <text class="label" x="1108" y="443">정리·환류</text>
+    <text class="body" x="1108" y="468">SBAR 정형화 + 응급·안전 지식 검색(RAG)</text>
+    <text class="body" x="1108" y="492">위험 지도 갱신 · 다음 훈련 기준으로 반환</text>
+
+    <rect x="1090" y="533" width="416" height="112" rx="13" fill="#eaf0e8"/>
+    <text class="label" x="1108" y="556">출력</text>
+    <text class="body" x="1108" y="581">지통실·의무대 동시 전송 기록(모의)</text>
+    <text class="body" x="1108" y="605">개인카드 PDF·Word · 위험 지도</text>
+    <text class="small" x="1108" y="630">실제 후송·처치·진단은 권한자가 결정</text>
+
+    <rect x="1090" y="662" width="416" height="52" rx="11" fill="#f3f5ef"/>
+    <text class="code" x="1108" y="685">src/pipeline/stage3-report.js · api/report.js</text>
+    <text class="code" x="1108" y="703">api/_lib/rag.js · knowledge/*.md</text>
+  </g>
+
+  <!-- forward arrows -->
+  <path d="M538 480 H561" fill="none" stroke="#c56d43" stroke-width="4" marker-end="url(#arrow)"/>
+  <path d="M1036 480 H1059" fill="none" stroke="#c56d43" stroke-width="4" marker-end="url(#arrow)"/>
+
+  <!-- feedback loop -->
+  <path d="M1300 748 V790 H300 V748" fill="none" stroke="#50735f" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrowBack)"/>
+  <rect x="548" y="771" width="504" height="38" rx="19" fill="#e6eee4" stroke="#d5e2d4"/>
+  <text class="badge" x="800" y="795" text-anchor="middle" fill="#42634d">위험 지도 환류 → 다음 훈련의 시간대·구간 위험 가중치</text>
+
+  <!-- implementation and boundaries -->
+  <g>
+    <rect x="70" y="840" width="464" height="183" rx="18" fill="#fffdf9" stroke="#e6d9c8" stroke-width="2"/>
+    <text class="serviceTitle" x="94" y="873">AI 문장 보조 · 서버 API</text>
+    <text class="serviceBody" x="94" y="902">/api/agent → api/_lib/agent.js</text>
+    <text class="serviceBody" x="94" y="926">knowledge/*.md를 RAG로 찾아 브리핑·SBAR 문장 보조</text>
+    <text class="serviceBody" x="94" y="950">현재 MVP는 가상 데이터로 OpenAI API 호출</text>
+    <text class="serviceBody" x="94" y="974">OPENAI_BASE_URL 변경 시 호환 온프레미스 모델로 교체 가능</text>
+    <text class="code" x="94" y="1004">src/agent-client.js · api/_lib/rag.js</text>
+  </g>
+  <g>
+    <rect x="568" y="840" width="464" height="183" rx="18" fill="#fffdf9" stroke="#e6d9c8" stroke-width="2"/>
+    <text class="serviceTitle" x="592" y="873">보고서 파일 생성 · 별도 경로</text>
+    <text class="serviceBody" x="592" y="902">SBAR → 개인카드 정규화 → PDF / Word 다운로드</text>
+    <text class="serviceBody" x="592" y="926">api/report.js · src/report/card.js</text>
+    <text class="serviceBody" x="592" y="950">문서 출력은 AI 호출 없이 서버에서 생성</text>
+    <text class="serviceBody" x="592" y="984">실제 수신 체계와의 연동은 구현 범위 밖</text>
+  </g>
+  <g>
+    <rect x="1066" y="840" width="464" height="183" rx="18" fill="#fffdf9" stroke="#e6d9c8" stroke-width="2"/>
+    <text class="serviceTitle" x="1090" y="873">운용 경계 · 사람의 확인</text>
+    <text class="serviceBody" x="1090" y="902">현 MVP: 브라우저 규칙 계산 + Vercel API의 AI 보조</text>
+    <text class="serviceBody" x="1090" y="926">운용 목표: 폐쇄망 온프레미스 서버 + 엣지 단말</text>
+    <text class="serviceBody" x="1090" y="950">수치·모델은 시연값이며 의료기기 성능을 입증하지 않음</text>
+    <text class="serviceBody" x="1090" y="984">진단·처치·후송 판단: 의무 인력·지휘관</text>
+  </g>
+
+  <rect x="70" y="1045" width="1460" height="42" rx="13" fill="#293a30"/>
+  <text class="footer" x="800" y="1072" text-anchor="middle">코드 흐름: src/app.js → src/pipeline/index.js → 3단계 모듈 → 위험 지도 환류 · 세부 규칙과 가정은 docs/pipeline.md 참조</text>
+</svg>
