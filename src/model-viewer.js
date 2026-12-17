@@ -26,8 +26,8 @@ if (viewer) {
     },
     patch: {
       title: "위팔 패치",
-      description: "위팔 뒤쪽 삼두근 아래쪽, 팔꿈치 몇 cm 위에 착용합니다. 점착식이 아니라 패치 양쪽 슬롯에 신축성 스트랩을 끼워 팔에 감고 팔 바깥쪽 벨크로로 조이며, 군복 소매 안에서 피부에 직접 닿게 착용합니다. 뒤에서 본 시점이며, 모델은 소매 일부를 잘라 내부를 보여 줍니다.",
-      target: [-1.44, 1.21, -0.115],
+      description: "위팔 뒤쪽 삼두근 윗부분, 겨드랑이 뒤쪽 높이에 착용합니다. 점착식이 아니라 패치 양쪽 슬롯에 신축성 스트랩을 끼워 팔에 감고 팔 바깥쪽 벨크로로 조이며, 군복 소매 안에서 피부에 직접 닿게 착용합니다. 뒤에서 본 시점이며, 모델은 소매 일부를 잘라 내부를 보여 줍니다.",
+      target: [-1.49, 1.37, -0.125],
       radius: 0.9,
       angle: "back",
     },
@@ -70,20 +70,20 @@ if (viewer) {
       ],
     },
     soldier: {
-      clear: [[-1.36, 1.15, 0]],
+      clear: [[-1.42, 1.37, 0]],
       parts: [
         { id: "sol-model", side: "top", normal: [0, 0.3, 0.95], pos: [-1.781, 1.871, 0.109], label: "착용 병사 · CC0 참고 모델", desc: "공개 CC0 병사 모델에 패치를 배치했습니다. 한국군 제식 장구를 재현한 모델은 아닙니다." },
-        { id: "sol-patch", side: "right", normal: FRONT, pos: [-1.399, 1.205, -0.024], label: "위팔 뒤쪽 패치 · 스트랩 착용", go: "patch" },
+        { id: "sol-patch", side: "right", normal: FRONT, pos: [-1.465, 1.365, -0.038], label: "위팔 뒤쪽 패치 · 스트랩 착용", go: "patch" },
       ],
     },
     patch: {
       // Seen from behind: screen left is the outer side of the arm, screen right the torso side.
-      clear: [[-1.37, 1.21, -0.06], [-1.52, 1.21, -0.14]],
+      clear: [[-1.43, 1.37, -0.08], [-1.58, 1.37, -0.17]],
       parts: [
-        { id: "pat-sleeve", side: "left", normal: BACK, pos: [-1.425, 1.233, -0.127], label: "군복 소매 · 절개해 표시", desc: "실제로는 패치와 스트랩이 군복 소매 안에 있습니다. 모델은 안쪽이 보이도록 소매 일부를 잘라 표현했습니다." },
-        { id: "pat-strap", side: "left", normal: [0.966, 0, -0.259], pos: [-1.394, 1.205, -0.077], label: "신축성 스트랩 · 벨크로", desc: "패치 양쪽 슬롯에 끼운 신축성 스트랩을 위팔에 감고 팔 바깥쪽 벨크로로 조입니다. 점착식이 아닙니다." },
-        { id: "pat-body", side: "right", normal: BACK, pos: [-1.468, 1.211, -0.148], label: "센서 패치 · 50 × 35 mm", desc: "위팔 뒤쪽 삼두근 아래쪽, 팔꿈치 몇 cm 위에 오는 패치입니다. 센서 창이 있는 면이 피부에 닿습니다." },
-        { id: "pat-slot", side: "right", normal: BACK, pos: [-1.493, 1.198, -0.147], label: "양쪽 스트랩 슬롯", desc: "패치 하우징 양쪽 끝의 슬롯입니다. 스트랩을 끼운 뒤 접어서 고정합니다." },
+        { id: "pat-sleeve", side: "left", normal: BACK, pos: [-1.484, 1.393, -0.146], label: "군복 소매 · 절개해 표시", desc: "실제로는 패치와 스트랩이 군복 소매 안에 있습니다. 모델은 안쪽이 보이도록 소매 일부를 잘라 표현했습니다." },
+        { id: "pat-strap", side: "left", normal: [0.966, 0, -0.259], pos: [-1.452, 1.365, -0.102], label: "신축성 스트랩 · 벨크로", desc: "패치 양쪽 슬롯에 끼운 신축성 스트랩을 위팔에 감고 팔 바깥쪽 벨크로로 조입니다. 점착식이 아닙니다." },
+        { id: "pat-body", side: "right", normal: BACK, pos: [-1.514, 1.373, -0.172], label: "센서 패치 · 50 × 35 mm", desc: "위팔 뒤쪽 삼두근 윗부분에 오는 패치입니다. 센서 창이 있는 면이 피부에 닿습니다." },
+        { id: "pat-slot", side: "right", normal: BACK, pos: [-1.539, 1.359, -0.178], label: "양쪽 스트랩 슬롯", desc: "패치 하우징 양쪽 끝의 슬롯입니다. 스트랩을 끼운 뒤 접어서 고정합니다." },
       ],
     },
     stack: {

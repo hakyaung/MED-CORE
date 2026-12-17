@@ -594,6 +594,12 @@ class ArmProfile:
                 t = 2 * math.pi * i / steps
                 hit = soldier_ray(soldier, (ax, ay, zz), (math.cos(t), math.sin(t), 0), .2)
                 row.append((Vector((hit[0].x - ax, hit[0].y - ay, 0))).length if hit else None)
+            # Where the arm meets the torso a ray can stop on vest or body parts that are not
+            # the sleeve; drop readings far from the typical radius and fill them below.
+            good = sorted(r for r in row if r)
+            if good:
+                mid = good[len(good) // 2]
+                row = [r if r and .6 * mid <= r <= 1.3 * mid else None for r in row]
             good = [r for r in row if r]
             for i, r in enumerate(row):            # fill rare misses from neighbours
                 if r is None:
@@ -680,8 +686,17 @@ def arc_block(name, prof, th0, th1, z_b, z_t, off_in, off_out, m, n=None, closed
     return o
 
 
-def cut_sleeve_window(soldier, prof, z_lo, z_hi, margin=.012):
-    """Open the sleeve between two heights on the upper arm (clean horizontal cuts)."""
+def angle_in(th, a, b):
+    """True when angle th lies on the arc that runs counter-clockwise from a to b."""
+    return (th - a) % (2 * math.pi) <= (b - a) % (2 * math.pi)
+
+
+def cut_sleeve_window(soldier, prof, z_lo, z_hi, margin=.012, arc=None):
+    """Open the sleeve between two heights on the upper arm (clean horizontal cuts).
+
+    With arc=(a, b) only the part of the sleeve between those angles is opened, with
+    clean vertical cuts at both ends; the rest (where the arm rests on the torso) stays.
+    """
     import bmesh
     removed = 0
     for o in soldier["objects"]:
@@ -692,18 +707,33 @@ def cut_sleeve_window(soldier, prof, z_lo, z_hi, margin=.012):
         bm.from_mesh(o.data)
         bm.transform(mw)
 
-        def on_arm(c, pad):
+        def on_arm(c, pad, arc_pad=0.0):
             if c.z < z_lo - pad or c.z > z_hi + pad:
                 return False
             th = math.atan2(c.y - prof.ay, c.x - prof.ax)
+            if arc and not angle_in(th, arc[0] - arc_pad, arc[1] + arc_pad):
+                return False
             rr = math.hypot(c.x - prof.ax, c.y - prof.ay)
             return rr <= prof.r(th, min(max(c.z, z_lo), z_hi)) + margin
         for zc in (z_lo, z_hi):
-            faces = [f for f in bm.faces if on_arm(f.calc_center_median(), .05)]
+            faces = [f for f in bm.faces if on_arm(f.calc_center_median(), .05, .35)]
             edges = {e for f in faces for e in f.edges}
             verts = {v for f in faces for v in f.verts}
             bmesh.ops.bisect_plane(bm, geom=list(verts) + list(edges) + faces,
                                    plane_co=(0, 0, zc), plane_no=(0, 0, 1))
+        if arc:
+            for a in arc:
+                # Vertical cut through the arm axis, only on faces near that end of the arc.
+                near = [f for f in bm.faces if z_lo - .01 < f.calc_center_median().z < z_hi + .01
+                        and on_arm(f.calc_center_median(), .01, .35)
+                        and abs((math.atan2(f.calc_center_median().y - prof.ay,
+                                            f.calc_center_median().x - prof.ax) - a + math.pi)
+                                % (2 * math.pi) - math.pi) < .35]
+                edges = {e for f in near for e in f.edges}
+                verts = {v for f in near for v in f.verts}
+                bmesh.ops.bisect_plane(bm, geom=list(verts) + list(edges) + near,
+                                       plane_co=(prof.ax, prof.ay, 0),
+                                       plane_no=(-math.sin(a), math.cos(a), 0))
         doomed = [f for f in bm.faces if z_lo < f.calc_center_median().z < z_hi
                   and on_arm(f.calc_center_median(), 0)]
         removed += len(doomed)
@@ -715,12 +745,14 @@ def cut_sleeve_window(soldier, prof, z_lo, z_hi, margin=.012):
     return removed
 
 
-def arm_section(soldier, z):
-    """Centre (x, y) of the +X upper arm at height z, or None where it is not free of the torso.
+def arm_circle(soldier, z):
+    """Centre (x, y) and radius of the +X upper arm at height z.
 
-    The arm is free when a ray from its centre toward the torso meets the arm's own inner
-    surface close by; above the armpit the arm and torso are one surface on this mesh.
+    Rays come in from the front, the outer side and the back, and a circle is fitted to
+    the hits. Above the armpit the inner side of the arm merges with the torso on this
+    mesh, so it is left out of the fit.
     """
+    import numpy as np
     cx, cy = soldier["center"]
     lat = None
     for j in range(-12, 13):
@@ -728,64 +760,88 @@ def arm_section(soldier, z):
         if hit and (lat is None or hit[0].x > lat.x):
             lat = hit[0]
     if lat is None:
-        return None
-    ax, ay, r = lat.x - .06, cy + .06, .06
-    for _ in range(3):
-        back = soldier_ray(soldier, (ax, cy + 1.0, z), (0, -1, 0), 1.2)
-        front = soldier_ray(soldier, (ax, cy - 1.0, z), (0, 1, 0), 1.2)
-        if not (back and front):
-            return None
-        r = (back[0].y - front[0].y) / 2
-        ay = (back[0].y + front[0].y) / 2
-        ax = lat.x - r
-    inner = soldier_ray(soldier, (ax, ay, z), (-1, 0, 0), 2.2 * r)
-    if not inner or inner[1].x > -.3:
-        return None
-    return ax, ay
+        raise RuntimeError("Could not find the upper arm at z=%.3f" % z)
+    gx, gy, r = lat.x - .08, lat.y, .08
+    for _ in range(4):
+        pts = []
+        for d in range(-60, 125, 10):
+            t = math.radians(d)
+            hit = soldier_ray(soldier, (gx + .35 * math.cos(t), gy + .35 * math.sin(t), z),
+                              (-math.cos(t), -math.sin(t), 0), .35)
+            if hit:
+                pts.append((hit[0].x, hit[0].y))
+        rs = sorted(math.hypot(x - gx, y - gy) for x, y in pts)
+        pts = [(x, y) for x, y in pts if math.hypot(x - gx, y - gy) < 1.25 * rs[len(rs) // 2]]
+        a = np.array([[x, y, 1.0] for x, y in pts])
+        b = np.array([-(x * x + y * y) for x, y in pts])
+        d_, e_, f_ = np.linalg.lstsq(a, b, rcond=None)[0]
+        gx, gy = -d_ / 2, -e_ / 2
+        r = math.sqrt(gx * gx + gy * gy - f_)
+    return gx, gy, r
 
 
-def add_wearable_patch(mats, soldier, theta_deg=85, below_join=.042):
-    """Strap-mounted patch on the back of the upper arm (over the triceps), worn under the sleeve.
+def free_arc(soldier, ax, ay, r, zs, margin_deg=7):
+    """Angles (radians) of the arm surface that is clear of the torso at every height in zs.
+
+    Starts on the outer side (0) and walks toward the back and the front until a ray
+    from the arm centre no longer meets the arm's own surface.
+    """
+    def ok(deg):
+        t = math.radians(deg)
+        for zz in zs:
+            hit = soldier_ray(soldier, (ax, ay, zz), (math.cos(t), math.sin(t), 0), .3)
+            if not hit or not .85 * r < (Vector((hit[0].x - ax, hit[0].y - ay, 0))).length < 1.18 * r:
+                return False
+        return True
+    hi = 0
+    while hi < 175 and ok(hi + 2.5):
+        hi += 2.5
+    lo = 0
+    while lo > -175 and ok(lo - 2.5):
+        lo -= 2.5
+    return math.radians(lo + margin_deg), math.radians(hi - margin_deg)
+
+
+def add_wearable_patch(mats, soldier, z0=1.37, theta_deg=68):
+    """Strap-mounted patch on the back of the upper arm, high on the triceps, under the sleeve.
 
     theta_deg is measured around the arm axis from the lateral side (+X), so 90 is
-    straight back (+Y) and 85 leans a little to the outside. The band has to wrap the
-    whole arm, so it sits just below the highest point where the arm is still free of
-    the torso (on this mesh the arm joins the torso at about 1.25 m, and the elbow is
-    at about 1.17 m): the lower part of the triceps, a few centimetres above the elbow.
-    The patch body has a strap slot on each end; an elastic strap threads through both
-    slots, wraps the arm and closes with velcro on the outer side. There is no
-    adhesive. It sits on the skin under the uniform sleeve, so the sleeve is cut open
-    around it to show it.
+    straight back (+Y); 68 sits on the back of the arm leaning to the outside, over the
+    long and lateral heads of the triceps. z0=1.37 m is the upper part of the upper arm
+    on this mesh (elbow about 1.17 m, top of the shoulder about 1.55 m), just above the
+    back armpit fold. The patch body has a strap slot on each end; an elastic strap
+    threads through both slots, wraps the arm and closes with velcro on the outer side.
+    There is no adhesive. It sits on the skin under the uniform sleeve. At this height
+    the inner side of the arm merges with the torso on the CC0 mesh, so the sleeve is
+    opened only over the outer, back and front of the arm, and the strap's inner run
+    stays hidden under the sleeve where the arm rests against the body.
     """
-    join = None
-    zz = 1.10
-    while zz < 1.6 and arm_section(soldier, zz):
-        join = zz
-        zz += .005
-    if join is None:
-        raise RuntimeError("Could not find the free upper arm on the soldier mesh")
-    z0 = join - below_join
-    section = arm_section(soldier, z0)
-    if section is None:
-        raise RuntimeError("Could not measure the upper arm")
-    ax, ay = section
-
-    h = .028                      # half height of the sleeve cut-away window
+    ax, ay, r_fit = arm_circle(soldier, z0)
+    h = .026                      # half height of the sleeve cut-away window
     z_lo, z_hi = z0 - h, z0 + h
+    arc = free_arc(soldier, ax, ay, r_fit, (z_lo - .004, z0, z_hi + .004))
     prof = ArmProfile(soldier, ax, ay, [z_lo - .014, z_lo, z0, z_hi, z_hi + .014])
-    removed = cut_sleeve_window(soldier, prof, z_lo, z_hi)
+    removed = cut_sleeve_window(soldier, prof, z_lo, z_hi, arc=arc)
 
     SKIN = -.0045                 # skin sits a few mm inside the sleeve surface
-    # Upper arm skin visible through the cut-away.
-    arc_block("Upper arm skin · under the sleeve", prof, 0, 0, z_lo - .014, z_hi + .014,
-              SKIN - .008, SKIN, mats["skin"], closed=True)
+    a0, a1 = arc
+    # Upper arm skin visible through the cut-away (a little wider than the opening).
+    arc_block("Upper arm skin · under the sleeve", prof, a0 - .12, a1 + .12, z_lo - .014, z_hi + .014,
+              SKIN - .008, SKIN, mats["skin"])
     # Cut edges of the sleeve, so the opening reads as fabric with thickness.
     for tag, zz in (("upper", z_hi), ("lower", z_lo)):
-        arc_block(f"Sleeve cut edge · {tag}", prof, 0, 0, zz - .0028, zz + .0028,
-                  SKIN - .0005, .0016, mats["sleeve_edge"], closed=True)
+        arc_block(f"Sleeve cut edge · {tag}", prof, a0 - .0028 / r_fit, a1 + .0028 / r_fit,
+                  zz - .0028, zz + .0028, SKIN - .0005, .0016, mats["sleeve_edge"])
+    for tag, aa in (("front", a0), ("back", a1)):
+        arc_block(f"Sleeve cut edge · {tag}", prof, aa - .0028 / r_fit, aa + .0028 / r_fit,
+                  z_lo - .0028, z_hi + .0028, SKIN - .0005, .0016, mats["sleeve_edge"], n=2)
 
     th_p = math.radians(theta_deg)           # back of the arm, over the triceps
     Rp = prof.r(th_p, z0) + SKIN
+    reach = (.025 + .0048 + .014 + .004) / Rp   # patch, slot and strap fold-back, plus a little
+    if not (a0 < th_p - reach and th_p + reach < a1):
+        raise RuntimeError("Sleeve opening %.0f..%.0f deg does not clear the patch at %.0f deg" % (
+            math.degrees(a0), math.degrees(a1), theta_deg))
     ang = lambda s: th_p + s / Rp            # arc length (m) along the skin -> angle
     L, PH, PT = .025, .0175, .0075           # patch half length, half height, thickness
     BH = .011                                # strap half height (22 mm strap)
@@ -794,7 +850,7 @@ def add_wearable_patch(mats, soldier, theta_deg=85, below_join=.042):
     body = arc_block("Wearable MVP patch · 50 × 35 mm concept", prof, ang(-L), ang(L),
                      z0 - PH, z0 + PH, SKIN, SKIN + PT, mats["blue"], n=24, bevel=.0024)
     body["concept_dimensions_mm"] = "50 x 35 x 7.5; visual concept only"
-    body["placement_note"] = ("Back of the upper arm over the lower triceps, a few cm above the elbow; "
+    body["placement_note"] = ("Back of the upper arm, high on the triceps just above the back armpit fold; "
                               "strap through slots on both ends; worn under the sleeve on the skin")
     mark = arc_block("Wearable patch · cover mark", prof, ang(-.011), ang(.011), z0 - .003, z0 + .003,
                      SKIN + PT - .0004, SKIN + PT + .0008, mats["ivory"], n=8)
@@ -833,10 +889,10 @@ def add_wearable_patch(mats, soldier, theta_deg=85, below_join=.042):
     radial = Vector((math.cos(th_p), math.sin(th_p), 0))
     slot_pts = {s: prof.point(ang(sgn * (slot_in + slot_out) / 2), z0 + BH * .55, SKIN + .0098)
                 for s, sgn in (("left", -1), ("right", 1))}
-    print("Patch: arm joins torso z=%.3f, patch z=%.3f, theta=%.0f deg, R=%.3f, sleeve faces removed=%d" % (
-        join, z0, math.degrees(th_p), Rp, removed))
+    print("Patch: z=%.3f, theta=%.0f deg, R=%.3f, sleeve open %.0f..%.0f deg, faces removed=%d" % (
+        z0, math.degrees(th_p), Rp, math.degrees(a0), math.degrees(a1), removed))
     return {"point": outer, "normal": radial, "center": prof.point(th_p, z0, SKIN + PT / 2),
-            "arm_join": join, "z": z0, "housing": body, "band": band, "prof": prof,
+            "arc": arc, "z": z0, "housing": body, "band": band, "prof": prof,
             "skin": SKIN, "theta": th_p, "ang": ang, "slot_pts": slot_pts, "band_half": BH,
             "tab": tab, "tab_point": tab_point, "tab_normal": tab_normal,
             "arm_center": Vector((ax, ay, z0)), "window": (z_lo, z_hi)}
@@ -1134,8 +1190,8 @@ def main():
     for note in detail_notes:
         bpy.data.objects.remove(note, do_unlink=True)
 
-    # Close-up from behind and a little to the outside: the angle that sees the patch on
-    # the triceps through the cut-away sleeve.
+    # Close-up from behind and a little to the outside: the angle that sees the patch high
+    # on the triceps through the cut-away sleeve.
     W=wearable
     P,N=W["point"],W["normal"]
     prof,ang,SK,z0,BH=W["prof"],W["ang"],W["skin"],W["z"],W["band_half"]
@@ -1188,7 +1244,9 @@ def main():
     def away_from_patch(th,limit):
         d=(th-W["theta"]+math.pi)%(2*math.pi)-math.pi
         return abs(d)>limit
-    ths=[th_c+math.radians(3*i) for i in range(-30,31)]
+    a0,a1=W["arc"]
+    # Only where the sleeve is open: elsewhere the strap and the cut edge are under fabric.
+    ths=[t for t in (th_c+math.radians(3*i) for i in range(-30,31)) if angle_in(t,a0+.05,a1-.05)]
     # Anchors on the geometry, each checked for a clear line of sight.
     patch_pt=P+Vector((0,0,.009))
     patch_x=cam_xy(wearer_cam,patch_pt)[0]
@@ -1247,7 +1305,7 @@ def main():
                             overlay_card(wearer_cam,f"Close-up card · {key}",x0,ly+h/2,w,h,card,D+.002),
                             overlay(wearer_cam,f"Close-up label · {key}",text,x0+.01*k,ly,s_lab,ink,True,D,align_y="CENTER")]
     closeup_notes+=card_block("title",[("위팔 뒤쪽(삼두) · 패치 착용 위치",.0135*k,True),
-                                       ("삼두근 아래쪽 · 팔꿈치 몇 cm 위 · 뒤에서 본 모습",.0088*k,False)],-.93*half,.93*half)
+                                       ("삼두근 윗부분 · 겨드랑이 뒤쪽 높이 · 뒤에서 본 모습",.0088*k,False)],-.93*half,.93*half)
     closeup_notes+=card_block("note",[("군복 소매 안에서 피부에 직접 닿게 착용 · 센서는 피부 쪽 면",.0082*k,False),
                                       ("점착식이 아니라 패치 양쪽 슬롯에 끼운 스트랩을 팔에 감아 고정",.0082*k,False)],-.93*half,-.76*half)
     bpy.ops.render.render(write_still=True)
