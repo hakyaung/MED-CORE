@@ -20,15 +20,16 @@ if (viewer) {
     },
     soldier: {
       title: "착용 병사",
-      description: "전신 장구 모델과 소매 안 위팔 패치·스트랩을 확인합니다. 병사 모델은 공개 CC0 참고 모델이며 한국군 제식 장구 재현은 아닙니다.",
+      description: "전신 장구 모델과 소매 안 위팔 뒤쪽(삼두) 패치·스트랩을 확인합니다. 병사 모델은 공개 CC0 참고 모델이며 한국군 제식 장구 재현은 아닙니다.",
       target: [-1.78, 1.0, 0],
       radius: 4.0,
     },
     patch: {
       title: "위팔 패치",
-      description: "겨드랑이에서 손가락 3~4개 아래, 위팔 안쪽(몸통 쪽 면)입니다. 점착식이 아니라 패치 양쪽 슬롯에 신축성 스트랩을 끼워 팔에 감고, 군복 소매 안에서 피부에 직접 닿게 착용합니다. 모델은 소매 일부를 잘라 내부를 보여 줍니다.",
-      target: [-1.47, 1.15, -0.015],
+      description: "위팔 뒤쪽 삼두근 아래쪽, 팔꿈치 몇 cm 위에 착용합니다. 점착식이 아니라 패치 양쪽 슬롯에 신축성 스트랩을 끼워 팔에 감고 팔 바깥쪽 벨크로로 조이며, 군복 소매 안에서 피부에 직접 닿게 착용합니다. 뒤에서 본 시점이며, 모델은 소매 일부를 잘라 내부를 보여 줍니다.",
+      target: [-1.44, 1.21, -0.115],
       radius: 0.9,
+      angle: "back",
     },
     stack: {
       title: "센서 분해도",
@@ -56,12 +57,13 @@ if (viewer) {
   // "normal" decides from which side a label is shown: model-viewer hides it when the camera is behind it.
   const UP = [0, 1, 0];
   const FRONT = [0, 0, 1];
+  const BACK = [0, 0, -1];
 
   const annotations = {
     system: {
       clear: [],
       parts: [
-        { id: "sys-soldier", side: "top", normal: UP, pos: [-1.781, 1.871, 0.109], label: "① 착용 병사 · 소매 안 위팔 패치", go: "soldier" },
+        { id: "sys-soldier", side: "top", normal: UP, pos: [-1.781, 1.871, 0.109], label: "① 착용 병사 · 위팔 뒤쪽 패치", go: "soldier" },
         { id: "sys-stack", side: "top", normal: UP, pos: [0.28, 1.995, 0.03], label: "② 센서 패치 · 10배 확대 분해도", go: "stack" },
         { id: "sys-ble", side: "top", normal: UP, pos: [1.348, 1.415, 0.072], label: "BLE 무선 전송", desc: "패치가 계산한 값을 BLE로 분대장 엣지 단말에 보냅니다. 장면의 점선은 연결을 나타내는 개념 표현입니다." },
         { id: "sys-terminal", side: "top", normal: UP, pos: [2.2, 1.575, 0.05], label: "③ 분대장 엣지 단말", go: "terminal" },
@@ -71,16 +73,17 @@ if (viewer) {
       clear: [[-1.36, 1.15, 0]],
       parts: [
         { id: "sol-model", side: "top", normal: [0, 0.3, 0.95], pos: [-1.781, 1.871, 0.109], label: "착용 병사 · CC0 참고 모델", desc: "공개 CC0 병사 모델에 패치를 배치했습니다. 한국군 제식 장구를 재현한 모델은 아닙니다." },
-        { id: "sol-patch", side: "right", normal: FRONT, pos: [-1.505, 1.153, -0.007], label: "위팔 패치 · 소매 안 스트랩 착용", go: "patch" },
+        { id: "sol-patch", side: "right", normal: FRONT, pos: [-1.399, 1.205, -0.024], label: "위팔 뒤쪽 패치 · 스트랩 착용", go: "patch" },
       ],
     },
     patch: {
-      clear: [[-1.36, 1.15, 0], [-1.535, 1.15, -0.04]],
+      // Seen from behind: screen left is the outer side of the arm, screen right the torso side.
+      clear: [[-1.37, 1.21, -0.06], [-1.52, 1.21, -0.14]],
       parts: [
-        { id: "pat-body", side: "left", normal: FRONT, pos: [-1.505, 1.153, -0.007], label: "센서 패치 · 50 × 35 mm", desc: "겨드랑이에서 손가락 3~4개 아래, 위팔 안쪽(몸통 쪽 면)에 오는 패치입니다. 센서 창이 있는 면이 피부에 닿습니다." },
-        { id: "pat-sleeve", side: "right", normal: FRONT, pos: [-1.421, 1.181, 0.007], label: "군복 소매 · 절개해 표시", desc: "실제로는 패치와 스트랩이 군복 소매 안에 있습니다. 모델은 안쪽이 보이도록 소매 일부를 잘라 표현했습니다." },
-        { id: "pat-strap", side: "right", normal: [0.75, 0, 0.66], pos: [-1.388, 1.15, 0.004], label: "신축성 스트랩 · 벨크로", desc: "패치 양쪽 슬롯에 끼운 신축성 스트랩을 위팔에 감고 바깥쪽 벨크로로 조입니다. 점착식이 아닙니다." },
-        { id: "pat-slot", side: "right", normal: FRONT, pos: [-1.484, 1.14, 0.01], label: "양쪽 스트랩 슬롯", desc: "패치 하우징 양쪽 끝의 슬롯입니다. 스트랩을 끼운 뒤 접어서 고정합니다." },
+        { id: "pat-sleeve", side: "left", normal: BACK, pos: [-1.425, 1.233, -0.127], label: "군복 소매 · 절개해 표시", desc: "실제로는 패치와 스트랩이 군복 소매 안에 있습니다. 모델은 안쪽이 보이도록 소매 일부를 잘라 표현했습니다." },
+        { id: "pat-strap", side: "left", normal: [0.966, 0, -0.259], pos: [-1.394, 1.205, -0.077], label: "신축성 스트랩 · 벨크로", desc: "패치 양쪽 슬롯에 끼운 신축성 스트랩을 위팔에 감고 팔 바깥쪽 벨크로로 조입니다. 점착식이 아닙니다." },
+        { id: "pat-body", side: "right", normal: BACK, pos: [-1.468, 1.211, -0.148], label: "센서 패치 · 50 × 35 mm", desc: "위팔 뒤쪽 삼두근 아래쪽, 팔꿈치 몇 cm 위에 오는 패치입니다. 센서 창이 있는 면이 피부에 닿습니다." },
+        { id: "pat-slot", side: "right", normal: BACK, pos: [-1.493, 1.198, -0.147], label: "양쪽 스트랩 슬롯", desc: "패치 하우징 양쪽 끝의 슬롯입니다. 스트랩을 끼운 뒤 접어서 고정합니다." },
       ],
     },
     stack: {
@@ -243,9 +246,12 @@ if (viewer) {
     if (!focuses[key]) return;
     const changed = state.focus !== key;
     state.focus = key;
+    state.angle = focuses[key].angle || "front";
     state.part = null;
     if (changed) renderLegend();
     applyView();
+    layout();
+    startLoop();
     if (scroll) viewer.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
